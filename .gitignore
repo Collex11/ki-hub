@@ -1,0 +1,14 @@
+# Erlaubt ist nur, was hier steht. So landen Keys, Chats und Anmeldungen nie aus Versehen im Repository.
+/*
+!/.gitattributes
+!/.gitignore
+!/ANLEITUNG.md
+!/KI-Hub starten.bat
+!/LICENSE
+!/LIZENZEN-DRITTER.md
+!/README.md
+!/app.py
+!/bilder/
+!/index.html
+!/ki-hub.ico
+!/schrift/
