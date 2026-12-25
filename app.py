@@ -1,10 +1,12 @@
 """KI-Hub: lokale Chat-App für mehrere KIs mit gemeinsamem Gedächtnis und
 automatischer Wahl der passenden KI. Nur Python-Standardbibliothek.
 
-Start: python app.py            (öffnet das App-Fenster)
-Test:  python app.py --server   (nur Server, optional --port=8766)
+Start: python app.py                  (öffnet das App-Fenster)
+Test:  python app.py --server         (nur Server, optional --port=8766)
+Neu:   python app.py --aktualisieren  (nach JEDER Änderung an den Dateien hier: bringt sie in die laufende App und aufs
+       Handy. Fehlt der Aufruf, macht KI-Hub es selbst, sobald sich fünf Minuten lang nichts mehr geändert hat)
 """
-import base64, bisect, collections, contextlib, copy, ctypes, glob, hashlib, http.client, ipaddress, json, mimetypes, os
+import base64, bisect, collections, contextlib, copy, ctypes, functools, glob, gzip, hashlib, http.client, ipaddress, json, mimetypes, os
 import queue, re, secrets
 import shutil, socket, sqlite3, stat, subprocess, sys, tempfile, threading, time, tomllib, unicodedata, uuid, webbrowser
 import zipfile
@@ -234,6 +236,14 @@ def init_db():
             con.execute("ALTER TABLE chats ADD COLUMN angeheftet INTEGER DEFAULT 0")
         con.execute("CREATE TABLE IF NOT EXISTS art_favoriten (schluessel TEXT PRIMARY KEY, zeit REAL)")
         con.execute("CREATE TABLE IF NOT EXISTS merkzettel (name TEXT PRIMARY KEY, wert TEXT, zeit REAL)")
+        con.execute("CREATE TABLE IF NOT EXISTS vertraut (ordner TEXT PRIMARY KEY, titel TEXT, zeit REAL)")
+        con.execute("CREATE TABLE IF NOT EXISTS geraete (id INTEGER PRIMARY KEY, name TEXT, schluessel TEXT, adressen TEXT, "
+                    "erstellt REAL, zuletzt REAL)")  # gekoppelte Handys, vom Schlüssel nur der Fingerabdruck
+        spalten = [r[1] for r in con.execute("PRAGMA table_info(geraete)")]
+        if "app" not in spalten:  # schon einmal vom Startbildschirm geöffnet
+            con.execute("ALTER TABLE geraete ADD COLUMN app INTEGER DEFAULT 0")
+        if "version" not in spalten:  # welche Fassung das Handy zuletzt geladen hat
+            con.execute("ALTER TABLE geraete ADD COLUMN version TEXT")
         # Nutzung: jeder Aufruf einer KI (art: antwort, helfer, test, gedaechtnis). Tokens geschätzt, wo der
         # Anbieter nichts meldet. kontingent: zuletzt gemeldetes Restkontingent (Gratis-Limits, Abo-Fenster).
         neu = not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='nutzung'").fetchone()
@@ -1813,6 +1823,81 @@ def auto_erlaubt(tool, inp, auftrag):
     return False
 
 
+# ---------- Vertraute Projekte: Befehle laufen dort ohne Rückfrage ----------
+# Der Filter ist ein Netz für Versehen, keine Mauer: Ein Befehl kann Dinge tun, die man ihm nicht ansieht, zum Beispiel
+# über ein Skript. Darum gilt das Vertrauen nur für einen Ordner und nur, wenn der Nutzer es selbst einschaltet.
+_BEFEHL = r"(?:^|[\n;&|({`\"'])\s*(?:sudo\s+)?"  # wo ein Befehl anfangen kann
+HEIKEL = [(re.compile(rx, re.I), grund) for rx, grund in (
+    (r"\b(?:rm|rmdir|del|erase|unlink|shred|remove-item|clear-content|clear-recyclebin|rmtree|removedirs)\b|" + _BEFEHL
+     + r"(?:rd|ri)\s|\bos\.remove\b|\s-delete\b|/(?:mir|purge)\b|\bformat\s+[a-z]:|\bgit\b[^\n;|&]*\s(?:clean|reset|restore|checkout|rm|stash)\b",
+     "Der Befehl löscht oder verwirft etwas."),
+    (r"\b(?:winget|choco|scoop|msiexec|npm|npx|pnpm|yarn|uvx?|conda|pipx?3?|ensurepip|apt(?:-get)?)\b|\binstall-\w+|\bextension\s+install",
+     "Der Befehl kann etwas installieren."),
+    (r"https?://|\bftp|\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|start-bitstransfer|bitsadmin|certutil|ssh|scp|sftp|"
+     r"rsync|gh|ncat|telnet)\b|\bnet\.(?:webclient|http|sockets)|\burllib|\brequests\.|\bhttp\.client|\bsocket\b|"
+     r"\bgit\b[^\n;|&]*\s(?:clone|pull|push|fetch|remote|submodule)\b",
+     "Der Befehl geht ins Netz."),
+    (r"\b(?:taskkill|pkill|killall|stop-process|stop-service|shutdown|restart-computer|stop-computer|schtasks|register-scheduledtask|regedit|"
+     r"icacls|takeown|runas|set-executionpolicy|new-service|setx|diskpart|vssadmin|bcdedit|netsh)\b|" + _BEFEHL
+     + r"(?:kill|reg|sc(?:\.exe)?|net)\s|\bhk(?:lm|cu|cr):|\bhkey_|-verb\s+runas",
+     "Der Befehl greift in Windows oder andere Programme ein."),
+    (r"\b(?:invoke-expression|iex|eval|frombase64string|b64decode)\b|\bbase64\s+-|\s-e(?:nc|ncodedcommand|c)?\s+[a-z0-9+/=]{16,}",
+     "Der Befehl ist verschleiert."),
+    (r"(?:^|[\\/\s\"'=])\.(?:git|claude)(?=[\\/\s\"']|$)", "Der Befehl fasst Einstellungen von Git oder Claude Code an."),
+    (r"(?:^|[\s\"'=(,;:\\/])\.\.(?=[\\/\s\"';)]|$)|(?:^|[\s\"'=(])~|\$\{?home\b|%\w+%|"
+     r"\$\{?(?:env:)?(?:userprofile|homepath|homedrive|appdata|localappdata|temp|tmp|onedrive|public|programdata|systemroot|windir|systemdrive)\b|"
+     r"\bexpanduser\b|\bpath\.home\b|"
+     r"(?:^|[\s\"'=(])(?:\\\\|//)[\w.?]|(?:^|[\s\"'=(<>])/(?=$|[\s\"'])|"
+     r"(?:^|[\s\"'=(<>])/(?:tmp|home|etc|usr|var|mnt|proc|cygdrive|bin|opt|root)\b|\b(?:cd|chdir|pushd|sl|set-location)\s+(?:/d\s+)?[\"']?(?:[a-z]:[\"']?(?:\s|$|;)|-)",
+     "Der Befehl geht aus dem Projektordner hinaus."),
+)]
+PFAD_RX = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]|(?<![\w.\\/:])/[A-Za-z]/")
+
+
+def befehl_heikel(befehl, ordner):
+    """Warum ein Befehl auch in einem vertrauten Projekt eine Rückfrage braucht ("" heißt: Er braucht keine)."""
+    befehl = str(befehl or "")
+    for rx, grund in HEIKEL:
+        if rx.search(befehl):
+            return grund
+    programme = [os.environ.get(x) for x in ("ProgramFiles", "ProgramFiles(x86)")]
+    for m in PFAD_RX.finditer(befehl):  # jeder volle Pfad muss im Projekt liegen, nur installierte Programme dürfen starten
+        davor, rest = befehl[m.start() - 1:m.start()], befehl[m.start():]
+        pfad = rest.split(davor, 1)[0] if davor and davor in "\"'" else re.match(r"(?:\\ |[^\s\"';|&<>(),])+", rest)[0].replace("\\ ", " ")
+        if pfad.startswith("/"):  # Git Bash: /c/Users ist C:/Users
+            pfad = f"{pfad[1]}:/{pfad[3:]}"
+        with contextlib.suppress(OSError, ValueError):
+            if drin(pfad, ordner) or pfad.lower().endswith(".exe") and any(p and drin(pfad, p) for p in programme):
+                continue
+        return "Der Befehl geht aus dem Projektordner hinaus."
+    return ""
+
+
+def ordner_schluessel(ordner):
+    return os.path.normcase(os.path.realpath(ordner))
+
+
+def vertraut(ordner):
+    if not ordner:
+        return False
+    with db() as con:
+        return bool(con.execute("SELECT 1 FROM vertraut WHERE ordner=?", (ordner_schluessel(ordner),)).fetchone())
+
+
+def vertrauen(ordner, titel):
+    with db() as con:
+        con.execute("INSERT OR REPLACE INTO vertraut (ordner, titel, zeit) VALUES (?,?,?)",
+                    (ordner_schluessel(ordner), titel, time.time()))
+
+
+def vertraute(weg=None):
+    """Alle vertrauten Projekte. weg: diesem Ordner vorher das Vertrauen entziehen."""
+    with db() as con:
+        if weg:
+            con.execute("DELETE FROM vertraut WHERE ordner=?", (str(weg),))
+        return [dict(r) for r in con.execute("SELECT ordner, titel, zeit FROM vertraut ORDER BY zeit DESC")]
+
+
 def beschreibe_werkzeug(tool, inp):
     if tool == f"mcp__{TEAM}__frag_ki":
         name, dateien = PROVIDERS.get(inp.get("ki"), {}).get("name") or "eine andere KI", inp.get("dateien") or []
@@ -1871,12 +1956,18 @@ def erlaubnis_holen(req, auftrag):
         schutz = projekt_schutz({"input": {"tool_name": tool, "tool_input": inp}}, auftrag).get("hookSpecificOutput")
         if schutz:
             return {"behavior": "deny", "message": schutz["permissionDecisionReason"]}
-    if auto_erlaubt(tool, inp, auftrag) or merken in IMMER.get(chat_id, ()):
+    projekt, extra = auftrag.get("projekt") or {}, {}
+    if tool in ("Bash", "PowerShell") and projekt.get("art") == "arbeit":
+        heikel, traut = befehl_heikel(inp.get("command"), auftrag["ordner"]), vertraut(auftrag["ordner"])
+        if traut and not heikel:
+            return erlauben
+        extra = {"grund": heikel, "einzeln": True} if traut else {} if heikel else {"vertrauen": projekt["titel"]}
+    if auto_erlaubt(tool, inp, auftrag) or merken in IMMER.get(chat_id, ()) and not extra.get("einzeln"):
         return erlauben
     fid, warten = uuid.uuid4().hex, {"ev": threading.Event(), "antwort": None}
     ERLAUBNIS[fid] = warten
     try:
-        yield {"type": "frage", "id": fid, "tool": tool, **beschreibe_werkzeug(tool, inp)}
+        yield {"type": "frage", "id": fid, "tool": tool, **beschreibe_werkzeug(tool, inp), **extra}
         frist = time.time() + 900
         while not warten["ev"].wait(2) and time.time() < frist:
             yield {"type": "puls"}  # merkt so auch, wenn das Fenster zu ist oder Stopp gedrückt wurde
@@ -1886,7 +1977,9 @@ def erlaubnis_holen(req, auftrag):
     yield {"type": "frage_fertig", "id": fid, "antwort": antwort}
     if antwort == "immer":
         IMMER.setdefault(chat_id, set()).add(merken)
-    if antwort in ("ja", "immer"):
+    if antwort == "vertrauen" and extra.get("vertrauen"):
+        vertrauen(auftrag["ordner"], projekt["titel"])
+    if antwort in ("ja", "immer") or antwort == "vertrauen" and extra.get("vertrauen"):
         return erlauben
     return {"behavior": "deny", "message": "Der Nutzer hat das abgelehnt." if warten["antwort"]
             else "Keine Antwort vom Nutzer (Zeit abgelaufen)."}
@@ -3739,6 +3832,10 @@ def antworte(chat_id, text, wahl, retry=False, datei_ids=(), skill=None, werkzeu
                     p["name"], None if projekt else auftrag.get("ordner"),
                     "sprache" if sprache else "projekt" if projekt else None) + (PROJEKT_HINWEIS.format(
                         titel=projekt["titel"], ordner=projekt["ordner"][0], sicherung=auftrag["sicherung"],
+                        freigabe="Der Nutzer vertraut diesem Projekt, einfache Befehle im Projektordner laufen darum ohne "
+                        "Rückfrage, und er sieht sie vorher nicht. Sei damit besonders vorsichtig. Löschen, Installieren, Netz und "
+                        "alles außerhalb des Ordners fragt KI-Hub weiter ab: Umgeh das nie, auch nicht über ein Skript."
+                        if vertraut(projekt["ordner"][0]) else "Jeden Befehl muss der Nutzer einzeln erlauben.",
                         team=projekt_team(r["modell"], auftrag["kis"], provs), programme=programm_orte()) if sitzung else "")
                 lauf = {"pid": pid, "t0": time.time(), "basis": basis, "v": {},
                         "ein": schaetze(sp, *(m.get("content") for m in verlauf))}
@@ -4622,7 +4719,7 @@ PROJEKT_HINWEIS = """
 
 Du arbeitest jetzt mit Werkzeugen direkt am Projekt „{titel}“ des Nutzers weiter. Dein Arbeitsordner ist der Projektordner {ordner} (Windows). Bisher lief das Projekt in Claude Code, der Block <claude_code> sagt dir, was dort geschah.
 So gehst du vor:
-1. Sieh dir zuerst die Dateien an, um die es geht. Sie zählen mehr als der Block, der kann veraltet sein. Nimm zum Umsehen Glob, Grep und Read, nicht Befehle: Jeden Befehl muss der Nutzer einzeln erlauben.
+1. Sieh dir zuerst die Dateien an, um die es geht. Sie zählen mehr als der Block, der kann veraltet sein. Nimm zum Umsehen Glob, Grep und Read, nicht Befehle: {freigabe}
 2. Ruf dann das Werkzeug arbeitsplan auf: 2 bis 7 Teile und bei jedem, wer ihn macht. Halte ihn aktuell, der Nutzer sieht ihn live. Nur bei einer einzelnen kleinen Änderung lässt du ihn weg.
 3. Jeden Teil macht, wer ihn am besten kann:
 {team}
@@ -5616,13 +5713,620 @@ def abmelden(pid):
 VORSCHAU = {}  # Artefakte, die gerade in einem eigenen Fenster offen sind (id -> HTML)
 
 
+# ---------- Antworten, die zu Ende laufen, auch wenn gerade keiner zusieht ----------
+
+LAEUFE = {}  # laufende und eben fertige Antworten (id -> Lauf)
+_vorab_gestoppt = collections.deque(maxlen=50)
+_laeufe_sperre = threading.Lock()
+_neues, _neues_nr = threading.Condition(), [int(time.time())]  # zählt hoch, wenn sich etwas ändert, das jedes Gerät sehen soll
+
+
+def melde_neues():
+    with _neues:
+        _neues_nr[0] += 1
+        _neues.notify_all()
+
+
+class Lauf:
+    """Eine Antwort. Sie entsteht auf dem PC zu Ende, auch wenn das Handy gesperrt wird, das Netz weg ist oder die Seite
+    neu lädt. Jedes Gerät liest ab der Stelle mit, die es schon hat. Nur der Stopp-Knopf bricht sie ab."""
+
+    def __init__(self, nr, chat_id, ereignisse):
+        self.id, self.chat_id, self.seit = nr, chat_id, time.time()
+        self.zeilen, self.neu = [], threading.Condition()
+        self.stopp, self.fertig, self.fragen = nr in _vorab_gestoppt, None, set()
+        LAEUFE[nr] = self
+        threading.Thread(target=self._arbeite, args=(ereignisse,), daemon=True).start()
+
+    def _arbeite(self, ereignisse):
+        wach_bleiben(True)
+        ende = {"type": "gestoppt"}
+        try:
+            with contextlib.closing(ereignisse):
+                for ev in ereignisse:
+                    if self.stopp:
+                        break
+                    if ev["type"] != "puls":
+                        self._dazu(ev)
+                else:
+                    ende = None
+        except Exception as e:
+            ende = {"type": "error", "message": str(e)}
+        finally:
+            wach_bleiben(False)
+            self._dazu(ende, fertig=True)
+
+    def _dazu(self, ev, fertig=False):
+        art = ev["type"] if ev else ""
+        if art == "chat":
+            self.chat_id = ev["chat_id"]
+        elif art == "frage":
+            self.fragen.add(ev["id"])
+        elif art == "frage_fertig":
+            self.fragen.discard(ev["id"])
+        with self.neu:
+            if ev:
+                self.zeilen.append(json.dumps(ev, ensure_ascii=False).encode() + b"\n")
+            if fertig:
+                self.fertig = time.time()
+            self.neu.notify_all()
+        if fertig or art in ("chat", "titel", "frage", "frage_fertig"):
+            melde_neues()
+
+
+def wach_bleiben(an):
+    """Solange eine Antwort entsteht, schläft der PC nicht von selbst ein. Gilt nur für den Faden, der das aufruft."""
+    if os.name == "nt":
+        ctypes.windll.kernel32.SetThreadExecutionState(ctypes.c_uint(0x80000001 if an else 0x80000000))
+
+
+def laeufe_im_chat(chat_id):
+    return [l for l in list(LAEUFE.values()) if not l.fertig and chat_id and l.chat_id == chat_id]
+
+
+def starte_lauf(nr, chat_id, ereignisse):
+    """Startet eine Antwort. nr denkt sich die Seite aus: Kommt dieselbe Nachricht nach einem Funkloch nochmal an, gibt es
+    trotzdem nur eine Antwort."""
+    with _laeufe_sperre:
+        if nr in LAEUFE:
+            return LAEUFE[nr]
+        for alt in sorted((l for l in LAEUFE.values() if l.fertig), key=lambda l: -l.fertig)[40:]:  # die letzten bleiben zum Nachlesen
+            del LAEUFE[alt.id]
+        davor = laeufe_im_chat(chat_id)
+        if any(not l.stopp for l in davor):
+            raise ProviderError("In diesem Chat läuft gerade noch eine Antwort.")
+
+        def der_reihe_nach():
+            with contextlib.closing(ereignisse):
+                frist = time.time() + 20
+                while any(not l.fertig for l in davor) and time.time() < frist:  # eben gestoppt: erst muss die alte zu sein
+                    yield {"type": "puls"}
+                    time.sleep(.1)
+                yield from ereignisse
+        lauf = Lauf(nr, chat_id, der_reihe_nach())
+    melde_neues()  # die anderen Geräte lesen gleich mit
+    return lauf
+
+
+def laeufe_stoppen(laeufe, warten=8):
+    """Bricht Antworten ab und wartet, bis das Bisherige gespeichert ist."""
+    for l in laeufe:
+        l.stopp = True
+    frist = time.time() + warten
+    while any(not l.fertig for l in laeufe) and time.time() < frist:
+        time.sleep(.05)
+
+
+def neues():
+    """Der Stand, an dem jede Seite merkt, ob sie etwas nachladen muss: laufende Antworten, Version und Änderungszähler."""
+    return {"nr": _neues_nr[0], "version": SEITE.get("version"), "hintergrund": im_hintergrund(),
+            "laeufe": [{"id": l.id, "chat_id": l.chat_id, "seit": l.seit, "frage": bool(l.fragen)}
+                       for l in list(LAEUFE.values()) if not l.fertig]}
+
+
+def beschaeftigt():
+    """Was ein Neustart der App gerade abbrechen würde."""
+    return bool(any(not l.fertig for l in list(LAEUFE.values())) or _arbeiter or ABGLEICH["laeuft"] or _uploads
+                or any(s["laeuft"] for s in list(_laden.values())))
+
+
+# ---------- Die Oberfläche und ihre Updates ----------
+
+with open(os.path.abspath(__file__), "rb") as _f:
+    CODE = _f.read()  # so, wie er gerade läuft: daran merkt KI-Hub, ob auf der Platte eine neue Version liegt
+SEITE_PFAD = os.path.join(HERE, "index.html")
+SEITE = {}  # version, pc und handy: die fertig ausgelieferte Oberfläche
+HANDY_KOPF = """<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/handy/symbol-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/handy/symbol-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KI-Hub">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+"""
+
+
+def seiten_dateien():
+    return [SEITE_PFAD, *filter(os.path.isfile, (os.path.join(HERE, "handy", n) for n in ("start.html", "sw.js")))]
+
+
+def seite_laden():
+    teile = []
+    for pfad in seiten_dateien():
+        with open(pfad, "rb") as f:
+            teile.append(f.read())
+    roh, version = teile[0], hashlib.sha256(CODE + b"".join(teile)).hexdigest()[:12]
+    if version != SEITE.get("version"):
+        stand = max(map(os.path.getmtime, [__file__, *seiten_dateien()]))  # von wann diese Fassung ist
+        kopf = f'<html data-version="{version}" data-stand="{stand:.0f}"'.encode()
+        SEITE.update(version=version, pc=roh.replace(b"<html", kopf, 1),
+                     handy=roh.replace(b"<html", kopf + b' data-handy="1"', 1).replace(b"</title>", b"</title>\n" + HANDY_KOPF.encode(), 1))
+        melde_neues()
+
+
+def seite(fuer="pc"):
+    if "--server" in sys.argv:  # beim Entwickeln immer die Datei von der Platte
+        seite_laden()
+    return SEITE[fuer]
+
+
+def aktualisieren():
+    """Holt die neue Version von der Platte in die laufende App. Eine neue Oberfläche gilt sofort. Für neuen Code startet
+    KI-Hub einen Nachfolger, der erst übernimmt, wenn keine Antwort mehr läuft: So bricht ein Update nie etwas ab, und
+    ein Fehler im neuen Code lässt die alte App weiterlaufen. Offene Seiten laden sich danach selbst neu."""
+    with open(os.path.abspath(__file__), "rb") as f:
+        neu = f.read()
+    if neu == CODE:
+        vorher = SEITE.get("version")
+        seite_laden()
+        return {"was": "seite" if SEITE["version"] != vorher else "nichts", "version": SEITE["version"]}
+    compile(neu, "app.py", "exec")
+    alt = UPDATE.get("proc")
+    if alt and alt.poll() is None:
+        alt.kill()
+    UPDATE["schluessel"] = secrets.token_hex(16)
+    UPDATE["proc"] = subprocess.Popen(
+        [sys.executable, os.path.abspath(__file__), f"--port={PORT}", f"--nachfolger={UPDATE['schluessel']}"], cwd=HERE,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    return {"was": "neustart", "version": SEITE["version"], "wartet": beschaeftigt()}
+
+
+RUHE = 300  # so viele Sekunden darf sich an den Dateien nichts tun, bevor KI-Hub eine Änderung von selbst übernimmt
+
+
+def dateien_beobachten():
+    """Damit jede Änderung in der App und auf dem Handy ankommt, auch wenn niemand --aktualisieren aufruft."""
+    bekannt = None
+    while True:
+        with contextlib.suppress(OSError, SyntaxError, ValueError):  # halb fertig: nach dem nächsten Speichern nochmal
+            stand = [os.path.getmtime(p) for p in (os.path.abspath(__file__), *seiten_dateien())]
+            if stand != bekannt and max(stand) < time.time() - RUHE:
+                bekannt = stand
+                aktualisieren()
+        time.sleep(min(30, RUHE))
+
+
+UPDATE = {}  # der Nachfolger, der gerade auf seinen Einsatz wartet
+_server = {}  # die offenen Türen: "pc" und "handy"
+
+
+def uebergeben(schluessel):
+    """Macht dem Nachfolger Platz. False: gerade nicht, es läuft noch etwas."""
+    if not UPDATE.get("schluessel") or not secrets.compare_digest(str(schluessel), UPDATE["schluessel"]):
+        raise ProviderError("Kein Zugriff")
+    if beschaeftigt():
+        return False
+
+    def schluss():
+        time.sleep(.2)  # die Antwort noch hinauslassen
+        for s in list(_server.values()):
+            s.socket.close()
+        os._exit(0)
+    threading.Thread(target=schluss, daemon=True).start()
+    return True
+
+
+def lokal(pfad, daten, sek=10):
+    """Spricht mit dem KI-Hub, der auf diesem PC schon läuft."""
+    r = urllib.request.Request(f"http://127.0.0.1:{PORT}{pfad}", json.dumps(daten).encode(), {"Content-Type": "application/json"})
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=sek) as a:
+        return json.load(a)
+
+
+def uebernehmen(schluessel):
+    """Der Nachfolger wartet hier, bis die alte App nichts mehr zu tun hat und geht."""
+    while True:
+        try:
+            if lokal("/api/uebergabe", {"schluessel": schluessel}).get("ok"):
+                return
+        except urllib.error.HTTPError:
+            sys.exit("Die laufende App nimmt diesen Nachfolger nicht an.")
+        except OSError:
+            return  # sie ist schon weg
+        time.sleep(1)
+
+
+# ---------- KI-Hub auf dem Handy ----------
+# Das Handy erreicht diesen PC über Tailscale, ein privates Netz nur zwischen den eigenen Geräten. Dessen "Serve" nimmt
+# https://<name>.ts.net an und reicht es an eine zweite Tür weiter, die nur für Handys da ist (HANDY_PORT). Dort kommt nur
+# hinein, wer am PC gekoppelt wurde. Die normale Tür (PORT) bleibt allein dem Fenster auf diesem PC.
+
+HANDY_PORT = PORT + 1000
+HANDY = {"an": False, "adresse": ""}  # adresse: https://<name>.ts.net, sobald Tailscale sie anbietet
+KOPPLUNG = {}  # der offene Koppel-Code: lang (im QR-Code), kurz (zum Abtippen), bis, fehler
+_freigabe = {}  # was "tailscale serve" gerade meldet: proc, link, fehler
+_handy_sperre = threading.RLock()
+_uploads = set()  # Dateien, die gerade ankommen
+_gemeldet = []  # wann Handys zuletzt einen Fehler gemeldet haben
+HANDY_DATEIEN = {"/sw.js": "text/javascript", "/handy/start.html": "text/html", "/handy/symbol-180.png": "image/png",
+                 "/handy/symbol-192.png": "image/png", "/handy/symbol-512.png": "image/png",
+                 "/handy/symbol-maske.png": "image/png", "/schrift/Inter.woff2": "font/woff2"}
+MANIFEST = {"id": "/", "name": "KI-Hub", "short_name": "KI-Hub", "description": "Alle KIs, ein Gedächtnis", "lang": "de",
+            "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#0c1a38", "theme_color": "#0c1a38",
+            "icons": [{"src": "/handy/symbol-192.png", "sizes": "192x192", "type": "image/png"},
+                      {"src": "/handy/symbol-512.png", "sizes": "512x512", "type": "image/png"},
+                      {"src": "/handy/symbol-maske.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
+# Das öffnet etwas auf dem Bildschirm des PCs oder ändert Zugänge: vom Handy aus geht es nicht
+NUR_PC_RX = re.compile(r"/api/(datei/\d+/(oeffnen|ordner)|sicherung|anmelden|abmelden|vibe-anmelden|handy|aktualisieren|uebergabe)")
+
+
+def handy_laden():
+    with db() as con:
+        r = con.execute("SELECT wert FROM merkzettel WHERE name='handy'").fetchone()
+    HANDY.update(json.loads(r["wert"]) if r else {})
+
+
+def handy_setzen(**werte):
+    HANDY.update(werte)
+    with db() as con:
+        con.execute("INSERT OR REPLACE INTO merkzettel (name, wert, zeit) VALUES ('handy', ?, ?)", (json.dumps(HANDY), time.time()))
+
+
+def im_hintergrund():
+    """Mit eingerichtetem Handy läuft KI-Hub weiter, wenn man das Fenster schließt."""
+    return bool(HANDY["an"] and HANDY["adresse"])
+
+
+def handy_tuer():
+    """Öffnet oder schließt die zweite Tür, je nachdem, ob der Handy-Zugang an ist."""
+    with _handy_sperre:
+        if HANDY["an"] and "handy" not in _server:
+            for versuch in range(20):  # nach einem Update geht die alte App vielleicht gerade erst zu
+                try:
+                    _server["handy"] = Server(("127.0.0.1", HANDY_PORT), HandyHandler)
+                    break
+                except OSError:
+                    time.sleep(.25)
+            else:
+                _freigabe["fehler"] = f"Der Anschluss {HANDY_PORT} ist auf diesem PC schon belegt."
+                return
+            threading.Thread(target=_server["handy"].serve_forever, daemon=True).start()
+        elif not HANDY["an"] and "handy" in _server:
+            s = _server.pop("handy")
+            s.shutdown()
+            s.server_close()
+
+
+def tailscale_programm():
+    return programm(os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tailscale", "tailscale.exe"), "tailscale")
+
+
+def tailscale(*args, sek=10):
+    r = subprocess.run([tailscale_programm(), *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       timeout=sek, creationflags=NO_WINDOW)
+    aus = r.stdout.decode("utf-8", "replace").strip()
+    if r.returncode:
+        raise ProviderError("Tailscale meldet: " + aus[-300:])
+    return aus
+
+
+def tailscale_stand():
+    """Wie weit Tailscale auf diesem PC ist. schritt: installieren, starten, anmelden, einschalten, freigabe oder bereit."""
+    if not os.path.isfile(tailscale_programm()):
+        return {"schritt": "installieren"}
+    try:
+        s = json.loads(tailscale("status", "--json"))
+    except (ValueError, OSError, ProviderError, subprocess.SubprocessError):
+        return {"schritt": "starten"}
+    schritt = {"Running": "bereit", "Stopped": "einschalten", "NeedsMachineAuth": "freigabe", "Starting": "starten"}.get(
+        s.get("BackendState"), "anmelden")
+    handys = [str(p.get("HostName") or "Handy") for p in (s.get("Peer") or {}).values() if p.get("OS") in ("iOS", "android")]
+    return {"schritt": schritt, "name": str((s.get("Self") or {}).get("DNSName") or "").rstrip("."), "handys": handys}
+
+
+def tailscale_anbieten(name):
+    """Lässt Tailscale die Handy-Tür unter https://<name> anbieten, nur im privaten Netz (nie öffentlich). Beim ersten Mal
+    will Tailscale dafür eine Zustimmung im Browser, dann steht ihr Link in _freigabe."""
+    ziel = f"http://127.0.0.1:{HANDY_PORT}"
+    with _handy_sperre:
+        stand = json.loads(tailscale("serve", "status", "--json") or "{}")
+        frei = None
+        for port in (443, 8443, 10443):  # was hier schon jemand anbietet, bleibt unangetastet
+            hier = {k: [h.get("Proxy") for h in (w.get("Handlers") or {}).values()] for k, w in (stand.get("Web") or {}).items()
+                    if k.endswith(f":{port}")}
+            if hier.get(f"{name}:{port}") == [ziel]:
+                adresse = f"https://{name}" + ("" if port == 443 else f":{port}")
+                if HANDY["adresse"] != adresse:
+                    handy_setzen(adresse=adresse)
+                return _freigabe.clear()
+            if all(p == [ziel] for p in hier.values()) and (hier or str(port) not in (stand.get("TCP") or {})):
+                frei = frei or port  # frei, oder noch von uns unter dem früheren Namen des PCs
+        if not frei:
+            raise ProviderError("Tailscale bietet auf diesem PC schon etwas anderes an.")
+        if _freigabe.get("proc") and _freigabe["proc"].poll() is None or time.time() - _freigabe.get("zeit", 0) < 20:
+            return
+        proc = subprocess.Popen([tailscale_programm(), "serve", "--bg", "--yes", f"--https={frei}", ziel],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
+        _freigabe.clear()
+        _freigabe.update(proc=proc, zeit=time.time())
+
+    def mitlesen():
+        aus = []
+        for zeile in proc.stdout:
+            aus.append(zeile.decode("utf-8", "replace").strip())
+            link = re.search(r"https://login\.tailscale\.com/\S+", aus[-1])
+            if link:
+                _freigabe["link"] = link[0]
+        _freigabe.pop("link", None)
+        if proc.wait():
+            _freigabe["fehler"] = " ".join(aus)[-300:]
+    threading.Thread(target=mitlesen, daemon=True).start()
+
+
+def tailscale_tun(was):
+    """anmelden, einschalten: Tailscale auf diesem PC verbinden; die Anmeldung macht der Nutzer selbst im Browser.
+    name: den PC im privaten Netz "ki-hub" nennen, denn der Name landet in einem öffentlichen Zertifikats-Verzeichnis."""
+    if was == "name":
+        return tailscale("set", "--hostname=ki-hub")
+    proc = subprocess.Popen([tailscale_programm(), "up"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
+
+    def mitlesen():
+        for zeile in proc.stdout:
+            link = re.search(rb"https://login\.tailscale\.com/\S+", zeile)
+            if link:
+                webbrowser.open(link[0].decode())
+    threading.Thread(target=mitlesen, daemon=True).start()
+
+
+def handy_schalten(an):
+    if an:
+        handy_setzen(an=True)
+        handy_tuer()
+        return
+    adresse = HANDY["adresse"]
+    handy_setzen(an=False, adresse="")
+    KOPPLUNG.clear()
+    handy_tuer()
+    if adresse:
+        with contextlib.suppress(OSError, ProviderError, subprocess.SubprocessError):
+            tailscale("serve", f"--https={urllib.parse.urlsplit(adresse).port or 443}", "off")
+
+
+def handy_stand():
+    """Alles für die Handy-Seite in der KI-Zentrale. Solange sie offen ist, geht hier auch das Einrichten Schritt für Schritt weiter."""
+    t = tailscale_stand()
+    if HANDY["an"] and t["schritt"] == "bereit":
+        try:
+            tailscale_anbieten(t["name"])
+        except (OSError, ValueError, ProviderError, subprocess.SubprocessError) as e:
+            _freigabe["fehler"] = str(e)
+    offen = KOPPLUNG if KOPPLUNG.get("bis", 0) > time.time() else {}
+    return {**HANDY, "tailscale": t, "link": _freigabe.get("link"), "fehler": _freigabe.get("fehler"), "geraete": geraete(),
+            "autostart": autostart(), "holen": qr_tailscale(), "code": offen and {k: offen[k] for k in ("kurz", "bis", "qr")} or None}
+
+
+def geraete(weg=None):
+    with db() as con:
+        if weg:
+            con.execute("DELETE FROM geraete WHERE id=?", (int(weg),))
+        return [{**dict(r), "aktuell": bool(r["version"]) and r["version"] == SEITE.get("version")}
+                for r in con.execute("SELECT id, name, erstellt, zuletzt, app, version FROM geraete ORDER BY zuletzt DESC")]
+
+
+KURZ_ZEICHEN = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # ohne die, die man verwechselt
+
+
+def kopplung_neu():
+    """Ein frischer Code für ein neues Handy: zehn Minuten gültig und nur einmal."""
+    if not HANDY["adresse"]:
+        raise ProviderError("Zuerst muss Tailscale auf diesem PC bereit sein.")
+    kurz = "".join(secrets.choice(KURZ_ZEICHEN) for _ in range(8))
+    KOPPLUNG.clear()
+    KOPPLUNG.update(lang=secrets.token_urlsafe(18), kurz=kurz[:4] + "-" + kurz[4:], bis=time.time() + 600, fehler=0)
+    KOPPLUNG["qr"] = qr_svg(f"{HANDY['adresse']}/#{KOPPLUNG['lang']}")
+
+
+def koppeln(code, name, adresse):
+    """Nimmt ein Handy auf, wenn der Code stimmt, und gibt seinen geheimen Schlüssel zurück."""
+    with _handy_sperre:
+        if KOPPLUNG.get("bis", 0) < time.time():
+            raise ProviderError("Am PC ist gerade kein Code offen. Öffne dort in der KI-Zentrale die Seite „Handy“.")
+        code = str(code or "").strip()
+        kurz = re.sub(r"[^A-Z0-9]", "", code.upper())
+        if not (secrets.compare_digest(code.encode(), KOPPLUNG["lang"].encode())
+                or secrets.compare_digest(kurz.encode(), KOPPLUNG["kurz"].replace("-", "").encode())):
+            KOPPLUNG["fehler"] += 1
+            if KOPPLUNG["fehler"] >= 8:  # da rät jemand
+                KOPPLUNG.clear()
+            raise ProviderError("Der Code stimmt nicht.")
+        adressen, schluessel, jetzt, app = geraet_adressen(adresse), secrets.token_urlsafe(32), time.time(), 0
+        with db() as con:
+            for r in con.execute("SELECT id, adressen, app FROM geraete").fetchall():
+                if set(adressen) & set(json.loads(r["adressen"] or "[]")):  # dasselbe Handy noch einmal: ersetzt seinen alten Eintrag
+                    app = app or r["app"]
+                    con.execute("DELETE FROM geraete WHERE id=?", (r["id"],))
+            con.execute("INSERT INTO geraete (name, schluessel, adressen, erstellt, zuletzt, app) VALUES (?,?,?,?,?,?)",
+                        (" ".join(str(name or "").split())[:40] or "Handy", hashlib.sha256(schluessel.encode()).hexdigest(),
+                         json.dumps(adressen), jetzt, jetzt, app))
+        KOPPLUNG.clear()  # erst jetzt, sonst legt die Handy-Seite am PC inzwischen schon den nächsten Code an
+    melde_neues()
+    return schluessel
+
+
+def handy_fehler(name, text, browser):
+    """Fehler auf dem Handy sieht dort niemand. Sie kommen in fehler.log, höchstens 20 in der Stunde."""
+    _gemeldet[:] = [t for t in _gemeldet if time.time() - t < 3600]
+    if len(_gemeldet) < 20:
+        _gemeldet.append(time.time())
+        with open(os.path.join(HERE, "fehler.log"), "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {name}: {' '.join(str(text).split())[:500]} | {str(browser)[:200]}\n")
+
+
+def geraet_adressen(adresse):
+    """Die festen Adressen des Handys im Tailscale-Netz. Daran erkennt KI-Hub es auch in der App auf dem Startbildschirm
+    wieder: Auf dem iPhone hat die nämlich andere Cookies als Safari."""
+    if not adresse:
+        return []
+    try:
+        node = json.loads(tailscale("whois", "--json", adresse)).get("Node") or {}
+        return sorted({adresse, *(a.partition("/")[0] for a in node.get("Addresses") or [])})
+    except (OSError, ValueError, ProviderError, subprocess.SubprocessError):
+        return [adresse]
+
+
+def autostart(an=None):
+    """Startet KI-Hub mit Windows im Hintergrund, damit das Handy ihn auch nach einem Neustart des PCs findet."""
+    link = os.path.join(os.environ.get("APPDATA", HOME), r"Microsoft\Windows\Start Menu\Programs\Startup", "KI-Hub.lnk")
+    if an:
+        exe = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+        subprocess.run(["powershell", "-NoProfile", "-Command",
+                        "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:KIHUB_LINK); $s.TargetPath = $env:KIHUB_EXE; "
+                        "$s.Arguments = '\"' + $env:KIHUB_APP + '\" --hintergrund'; $s.WorkingDirectory = $env:KIHUB_ORDNER; "
+                        "$s.IconLocation = $env:KIHUB_ORDNER + '\\ki-hub.ico'; $s.Save()"],
+                       env={**os.environ, "KIHUB_LINK": link, "KIHUB_EXE": exe if os.path.isfile(exe) else sys.executable,
+                            "KIHUB_APP": os.path.abspath(__file__), "KIHUB_ORDNER": HERE},
+                       timeout=30, creationflags=NO_WINDOW, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif an is not None:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(link)
+    return os.path.isfile(link)
+
+
+# QR-Code nach ISO 18004: Bytes, Fehlerkorrektur M. Pro Version: Prüfbytes je Block, Datenbytes der Blöcke, Lage der Ausrichtmuster
+QR_VERSIONEN = [(10, [16], []), (16, [28], [6, 18]), (26, [44], [6, 22]), (18, [32] * 2, [6, 26]), (24, [43] * 2, [6, 30]),
+                (16, [27] * 4, [6, 34]), (18, [31] * 4, [6, 22, 38]), (22, [38] * 2 + [39] * 2, [6, 24, 42]),
+                (22, [36] * 3 + [37] * 2, [6, 26, 46]), (26, [43] * 4 + [44], [6, 28, 50])]
+QR_MASKEN = [lambda y, x: (y + x) % 2, lambda y, x: y % 2, lambda y, x: x % 3, lambda y, x: (y + x) % 3,
+             lambda y, x: (y // 2 + x // 3) % 2, lambda y, x: y * x % 2 + y * x % 3, lambda y, x: (y * x % 2 + y * x % 3) % 2,
+             lambda y, x: ((y + x) % 2 + y * x % 3) % 2]
+
+
+def qr_pruefbytes(daten, anzahl):
+    """Reed-Solomon über GF(256) mit dem Polynom 0x11D."""
+    hoch, x = [], 1
+    for _ in range(255):
+        hoch.append(x)
+        x = x << 1 ^ (0x11D if x & 128 else 0)
+    log = {w: i for i, w in enumerate(hoch)}
+
+    def mal(a, b):
+        return hoch[(log[a] + log[b]) % 255] if a and b else 0
+    teiler = [1]
+    for i in range(anzahl):
+        teiler = [a ^ mal(b, hoch[i]) for a, b in zip(teiler + [0], [0] + teiler)]
+    rest = [0] * anzahl
+    for b in daten:
+        f = b ^ rest[0]
+        rest = [r ^ mal(t, f) for r, t in zip(rest[1:] + [0], teiler[1:])]
+    return rest
+
+
+def qr_bch(wert, bits, teiler):
+    rest = wert << bits
+    while rest.bit_length() > bits:
+        rest ^= teiler << rest.bit_length() - teiler.bit_length()
+    return wert << bits | rest
+
+
+def qr_code(text):
+    """Der QR-Code als Zeilen aus 0 und 1, bis 213 Bytes."""
+    daten = text.encode()
+    v = next(i for i, (_, bl, _) in enumerate(QR_VERSIONEN, 1) if sum(bl) - (2 if i < 10 else 3) >= len(daten))
+    ec, bloecke, lagen = QR_VERSIONEN[v - 1]
+    bits = "0100" + format(len(daten), "08b" if v < 10 else "016b") + "".join(format(b, "08b") for b in daten) + "0000"
+    bits = bits[:sum(bloecke) * 8] + "0" * (-len(bits) % 8)
+    codes = [int(bits[i:i + 8], 2) for i in range(0, len(bits), 8)]
+    codes += ([236, 17] * sum(bloecke))[:sum(bloecke) - len(codes)]
+    teile, i = [], 0
+    for n in bloecke:
+        teile.append(codes[i:i + n])
+        i += n
+    pruef = [qr_pruefbytes(t, ec) for t in teile]
+    folge = [t[i] for i in range(max(bloecke)) for t in teile if i < len(t)] + [p[i] for i in range(ec) for p in pruef]
+    strom = iter("".join(format(b, "08b") for b in folge))
+    n = 17 + 4 * v
+    fest = [[None] * n for _ in range(n)]
+    for oy, ox in ((0, 0), (0, n - 7), (n - 7, 0)):  # die drei Ecken mit weißem Rand
+        for y in range(-1, 8):
+            for x in range(-1, 8):
+                if 0 <= oy + y < n and 0 <= ox + x < n:
+                    fest[oy + y][ox + x] = int(0 <= y < 7 and 0 <= x < 7 and max(abs(y - 3), abs(x - 3)) != 2)
+    for my in lagen:
+        for mx in lagen:
+            if fest[my][mx] is None or 6 in (my, mx) and (my, mx) not in ((6, 6), (6, n - 7), (n - 7, 6)):
+                for y in range(-2, 3):
+                    for x in range(-2, 3):
+                        fest[my + y][mx + x] = int(max(abs(y), abs(x)) != 1)
+    for i in range(8, n - 8):
+        fest[6][i] = fest[i][6] = 1 - i % 2
+    if v > 6:
+        for i, b in enumerate(reversed(format(qr_bch(v, 12, 0x1F25), "018b"))):
+            fest[i // 3][n - 11 + i % 3] = fest[n - 11 + i % 3][i // 3] = int(b)
+    form = [(8, i) for i in (0, 1, 2, 3, 4, 5, 7, 8)] + [(i, 8) for i in (7, 5, 4, 3, 2, 1, 0)]
+    form2 = [(i, 8) for i in range(n - 1, n - 8, -1)] + [(8, i) for i in range(n - 8, n)]
+    for y, x in form + form2 + [(n - 8, 8)]:
+        fest[y][x] = 1
+    lauf, hoch = [], True
+    for x in range(n - 1, 0, -2):
+        x -= x <= 6
+        lauf += [(y, x - r) for y in (range(n - 1, -1, -1) if hoch else range(n)) for r in (0, 1) if fest[y][x - r] is None]
+        hoch = not hoch
+    roh = {p: int(next(strom, "0")) for p in lauf}
+    beste = None
+    for m, maske in enumerate(QR_MASKEN):
+        bild = [[z if z is not None else roh[y, x] ^ (maske(y, x) == 0) for x, z in enumerate(zeile)] for y, zeile in enumerate(fest)]
+        for (y, x), (y2, x2), b in zip(form, form2, format(qr_bch(m, 10, 0x537) ^ 0x5412, "015b")):
+            bild[y][x] = bild[y2][x2] = int(b)
+        strafe = 0
+        for zeile in ["".join(map(str, z)) for z in bild] + ["".join(map(str, z)) for z in zip(*bild)]:
+            strafe += sum(len(g[0]) - 2 for g in re.finditer(r"0{5,}|1{5,}", zeile))
+            strafe += 40 * len(re.findall(r"(?=10111010000|00001011101)", zeile))
+        strafe += 3 * sum(bild[y][x] == bild[y + 1][x] == bild[y][x + 1] == bild[y + 1][x + 1] for y in range(n - 1) for x in range(n - 1))
+        strafe += int(abs(sum(map(sum, bild)) / n / n - .5) * 20) * 10
+        if beste is None or strafe < beste[0]:
+            beste = strafe, bild
+    return beste[1]
+
+
+def qr_svg(text):
+    bild = qr_code(text)
+    n = len(bild)
+    felder = "".join(f"M{x + 4} {y + 4}h1v1h-1z" for y, z in enumerate(bild) for x, an in enumerate(z) if an)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n + 8} {n + 8}" shape-rendering="crispEdges">'
+            f'<path fill="#fff" d="M0 0h{n + 8}v{n + 8}H0z"/><path fill="#0c1322" d="{felder}"/></svg>')
+
+
+@functools.lru_cache
+def qr_tailscale():
+    """Führt das Handy zur Tailscale-App für sein System."""
+    return qr_svg("https://tailscale.com/download")
+
+
 class Handler(BaseHTTPRequestHandler):
+    handy = False  # True an der zweiten Tür, siehe HandyHandler
+
     def log_message(self, *a):
         pass
 
     def antwort(self, obj, code=200, ctype="application/json; charset=utf-8", behalten=False):
         data = obj if isinstance(obj, bytes) else json.dumps(obj, ensure_ascii=False).encode()
+        packen = self.handy and len(data) > 1500 and "gzip" in (self.headers.get("Accept-Encoding") or "") and ctype.startswith(
+            ("application/json", "text/"))
+        if packen:  # unterwegs zählt jedes Kilobyte
+            data = gzip.compress(data, 5)
         self.send_response(code)
+        if packen:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Type", ctype + "; charset=utf-8" if ctype == "text/html" else ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "max-age=31536000, immutable" if behalten else "no-store")
@@ -5633,21 +6337,33 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return json.loads(self.rfile.read(n) or b"{}")
 
-    def stream(self, ereignisse):
+    def lauf_senden(self, lauf, ab=0, bindend=False):
+        """Schickt einem Gerät die Ereignisse einer Antwort ab Nummer ab, dann jedes neue sofort. Ist die Verbindung weg, läuft
+        die Antwort weiter. bindend: Eine Seite ohne eigene Lauf-Nummer kann nur so stoppen, für sie endet auch die Antwort."""
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Stand", str(len(lauf.zeilen)))  # bis hierhin holt die Seite nur nach
         self.end_headers()
+        geprueft = time.time()
         try:
-            for ev in ereignisse:
-                self.wfile.write(json.dumps(ev, ensure_ascii=False).encode() + b"\n")
+            while True:
+                with lauf.neu:
+                    if len(lauf.zeilen) <= ab and not lauf.fertig:
+                        lauf.neu.wait(4)
+                    neue, ende = lauf.zeilen[ab:], lauf.fertig
+                if self.handy and time.time() - geprueft > 4:
+                    if not self.geraet():
+                        return  # am PC gerade entfernt
+                    geprueft = time.time()
+                if neue or not ende:
+                    self.wfile.write(b"".join(neue) or b'{"type": "puls"}\n')  # das Lebenszeichen zeigt auch, ob noch jemand da ist
+                ab += len(neue)
+                if ende:
+                    return
         except OSError:
-            pass  # Fenster geschlossen oder Stopp gedrückt
-        except Exception as e:
-            with contextlib.suppress(OSError):
-                self.wfile.write(json.dumps({"type": "error", "message": str(e)}, ensure_ascii=False).encode() + b"\n")
-        finally:
-            ereignisse.close()
+            if bindend:
+                lauf.stopp = True
 
     def fremd(self):
         """Nur die App selbst darf den Server benutzen: keine anderen Webseiten, keine Artefakte."""
@@ -5665,6 +6381,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.antwort({"error": "Datei nicht mehr da"}, 404)
         mime = ki_datei(d)[1] if pfad == d["ki_pfad"] else d["mime"]
         groesse = os.path.getsize(pfad)
+        marke = f'"{os.path.getmtime(pfad):.3f}-{groesse}"'
+        if self.handy and self.headers.get("If-None-Match") == marke:
+            self.send_response(304)
+            self.send_header("ETag", marke)
+            return self.end_headers()
         start, ende = 0, groesse - 1
         bereich = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
         if bereich and (bereich[1] or bereich[2]):  # Teilstück, z. B. zum Spulen in Videos
@@ -5685,7 +6406,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(ende - start + 1))
         self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Cache-Control", "no-store")
+        if self.handy:  # unterwegs nicht jedes Bild neu laden, nur kurz fragen, ob es noch stimmt
+            self.send_header("ETag", marke)
+        self.send_header("Cache-Control", "private, no-cache" if self.handy else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         if mime in AKTIV_MIME:  # HTML/SVG laufen abgeschottet (eigener, leerer Ursprung)
             self.send_header("Content-Security-Policy", "sandbox allow-scripts")
@@ -5712,6 +6435,7 @@ class Handler(BaseHTTPRequestHandler):
         nur_hier = bool(self.headers.get("X-Lokal"))  # Ollama ist gewählt
         os.makedirs(UPLOADS, exist_ok=True)
         tmp, sha, rest = os.path.join(UPLOADS, f".upload-{uuid.uuid4().hex}"), hashlib.sha256(), n
+        _uploads.add(tmp)
         try:
             with open(tmp, "wb") as f:
                 while rest:
@@ -5744,6 +6468,7 @@ class Handler(BaseHTTPRequestHandler):
                               NUR_HIER if nur_hier else None)
             return self.antwort(datei_info(dateien_zeilen([did])[did]))
         finally:
+            _uploads.discard(tmp)
             with contextlib.suppress(OSError):
                 os.remove(tmp)
 
@@ -5757,8 +6482,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.fremd():
             return self.antwort({"error": "Kein Zugriff"}, 403)
         if pfad == "/":
-            with open(os.path.join(HERE, "index.html"), "rb") as f:
-                return self.antwort(f.read(), ctype="text/html")
+            return self.antwort(seite(), ctype="text/html")
         if pfad == "/schrift/Inter.woff2":  # die Schrift der Oberfläche; fehlt sie, nimmt die Seite die von Windows
             try:
                 with open(os.path.join(HERE, "schrift", "Inter.woff2"), "rb") as f:
@@ -5769,7 +6493,7 @@ class Handler(BaseHTTPRequestHandler):
             provs, _ = load_config()
             with db() as con:
                 chats = [dict(r) for r in con.execute(
-                    "SELECT c.id, c.title, c.angeheftet, COALESCE(MAX(m.created), c.created) AS updated FROM chats c "
+                    "SELECT c.id, c.title, c.angeheftet, COALESCE(MAX(m.created), c.created) AS updated, MAX(m.id) AS letzte FROM chats c "
                     "LEFT JOIN messages m ON m.chat_id = c.id GROUP BY c.id ORDER BY updated DESC")]
             liste = [{"id": pid, "name": p["name"], "type": p["type"], "info": p["info"], "model": p["model"],
                       "standard_model": standard_modell(p), "key_url": p.get("key_url", ""),
@@ -5785,7 +6509,18 @@ class Handler(BaseHTTPRequestHandler):
                 im_rat = rat_mitglieder(provs)
             except ProviderError:
                 im_rat = []
-            return self.antwort({"providers": liste, "chats": chats, "memories": memories(), "rat": im_rat})
+            return self.antwort({"providers": liste, "chats": chats, "memories": memories(), "rat": im_rat, "geraete": len(geraete()), **neues()})
+        if pfad == "/api/neues":  # wartet, bis sich etwas tut: So sieht der PC sofort, was am Handy passiert, und umgekehrt
+            seit = urllib.parse.parse_qs(abfrage).get("seit", [""])[0]
+            with _neues:
+                _neues.wait_for(lambda: str(_neues_nr[0]) != seit, timeout=25)
+            return self.antwort(neues())
+        m = re.fullmatch(r"/api/lauf/([0-9a-f]{32})", pfad)
+        if m:  # bei einer laufenden Antwort (wieder) mitlesen
+            lauf, ab = LAEUFE.get(m[1]), re.fullmatch(r"ab=(\d{1,9})", abfrage)
+            return self.lauf_senden(lauf, int(ab[1]) if ab else 0) if lauf else self.antwort({"error": "Diese Antwort ist vorbei."}, 404)
+        if pfad == "/api/handy":
+            return self.antwort(handy_stand())
         if pfad == "/api/abgleich":
             return self.antwort(abgleich_stand())
         if pfad in ("/api/modelle", "/api/nutzung"):
@@ -5812,6 +6547,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.antwort(a) if a else self.antwort({"error": "Artefakt nicht gefunden"}, 404)
         m = re.fullmatch(r"/api/chat/(\d+)", pfad)
         if m:
+            lauf = next(iter(laeufe_im_chat(int(m[1]))), None)  # vor dem Lesen fragen: Eine Antwort steht erst am Ende im Chat
             with db() as con:
                 msgs = [dict(r) for r in con.execute(
                     "SELECT id, role, content, provider, meta, dateien, created FROM messages WHERE chat_id=? ORDER BY id",
@@ -5820,6 +6556,8 @@ class Handler(BaseHTTPRequestHandler):
             for x in msgs:
                 x["meta"] = json.loads(x["meta"]) if x["meta"] else None
                 x["dateien"] = [datei_info(zeilen[i]) for i in json.loads(x["dateien"] or "[]") if i in zeilen]
+            if abfrage == "lauf":  # samt der Antwort, die gerade noch entsteht
+                return self.antwort({"nachrichten": msgs, "lauf": lauf.id if lauf and not lauf.stopp and msgs and msgs[-1]["role"] == "user" else None})
             return self.antwort(msgs)
         m = re.fullmatch(r"/(datei|api/datei)/(\d+)(/text)?", pfad)
         if m:
@@ -5853,11 +6591,35 @@ class Handler(BaseHTTPRequestHandler):
                 wahl = str(b.get("wahl") or "auto")
                 # bei Ollama bleibt der Text auf dem PC, dann heißt der Chat einfach wie sein Anfang
                 fuer_titel = "" if PROVIDERS.get(wahl, {}).get("lokal") else str(b.get("text") or "")
-                return self.stream(mit_titel(antworte(
+                nr = b.get("lauf") if re.fullmatch(r"[0-9a-f]{32}", str(b.get("lauf"))) else None
+                return self.lauf_senden(starte_lauf(nr or uuid.uuid4().hex, b.get("chat_id"), mit_titel(antworte(
                     b.get("chat_id"), b.get("text", ""), wahl, bool(b.get("retry")),
                     b.get("dateien") or [], b.get("skill") or None, bool(b.get("werkzeuge")), bool(b.get("web")),
                     b.get("bild") if isinstance(b.get("bild"), str) else None, b.get("rat") or (),
-                    bool(b.get("sprache")), b.get("projekt")), fuer_titel))
+                    bool(b.get("sprache")), b.get("projekt")), fuer_titel)), bindend=not nr)
+            m = re.fullmatch(r"/api/lauf/([0-9a-f]{32})/stopp", self.path)
+            if m:
+                if m[1] in LAEUFE:
+                    LAEUFE[m[1]].stopp = True
+                else:  # der Stopp war schneller hier als die Nachricht selbst
+                    _vorab_gestoppt.append(m[1])
+                return self.antwort({"ok": True})
+            if self.path == "/api/handy":
+                if "an" in b:
+                    handy_schalten(bool(b["an"]))
+                if "autostart" in b:
+                    autostart(bool(b["autostart"]))
+                if b.get("weg"):
+                    geraete(b["weg"])
+                if b.get("code"):
+                    kopplung_neu()
+                if b.get("tailscale") in ("anmelden", "einschalten", "name"):
+                    tailscale_tun(b["tailscale"])
+                return self.antwort(handy_stand())
+            if self.path == "/api/aktualisieren":
+                return self.antwort(aktualisieren())
+            if self.path == "/api/uebergabe":
+                return self.antwort({"ok": uebergeben(b.get("schluessel"))})
             if self.path == "/api/rat/schluss":  # nicht länger warten: jetzt zusammenfassen
                 signal = _raete.get(b.get("id"))
                 if signal:
@@ -5881,9 +6643,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/erlaubnis":
                 warten = ERLAUBNIS.get(b.get("id"))
                 if warten:
-                    warten["antwort"] = b.get("antwort") if b.get("antwort") in ("ja", "immer", "nein") else "nein"
+                    warten["antwort"] = b.get("antwort") if b.get("antwort") in (
+                        "ja", "immer", "vertrauen", "nein") else "nein"
                     warten["ev"].set()
                 return self.antwort({"ok": bool(warten)})
+            if self.path == "/api/vertraut":  # zeigt nur die Liste und nimmt Vertrauen weg; geben kann es nur eine Freigabe-Karte
+                return self.antwort({"projekte": vertraute(b.get("weg"))})
             if self.path == "/api/vorschau":
                 vid = uuid.uuid4().hex
                 VORSCHAU[vid] = str(b.get("html", ""))[:20_000_000]
@@ -5912,9 +6677,14 @@ class Handler(BaseHTTPRequestHandler):
                 os.startfile(ordner)
                 return self.antwort({"ok": True})
             if self.path == "/api/memory":
-                return self.antwort(add_memory(b["text"], "Du") or {"ok": False})
+                neu = add_memory(b["text"], "Du")
+                melde_neues()
+                return self.antwort(neu or {"ok": False})
             if self.path == "/api/config":
+                if self.handy:  # Keys und Konten nur am PC
+                    b = {k: {x: v[x] for x in ("model", "denken", "einsatz") if x in v} for k, v in b.items() if isinstance(v, dict)}
                 save_settings(b)
+                melde_neues()
                 return self.antwort({"ok": True})
             if self.path == "/api/test" and b.get("id") in PROVIDERS:
                 return self.antwort(pruefe(b["id"], bool(b.get("streng")), b.get("weg")))
@@ -5931,7 +6701,11 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 if not m[2]:
                     chat_aendern(int(m[1]), b)
+                    melde_neues()
                     return self.antwort({"ok": True})
+                laeufe_stoppen([l for l in laeufe_im_chat(int(m[1])) if l.stopp])
+                if laeufe_im_chat(int(m[1])):
+                    return self.antwort({"error": "In diesem Chat läuft gerade noch eine Antwort."}, 409)
                 r = chat_kuerzen(int(m[1]), m[2])
                 return self.antwort(r) if r else self.antwort({"error": "In diesem Chat gibt es keine Frage."}, 404)
             if self.path == "/api/abgleich":
@@ -5947,18 +6721,164 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/(memory|chat)/(\d+)", self.path)
         if not m:
             return self.antwort({"error": "nicht gefunden"}, 404)
+        if m[1] == "chat":  # eine laufende Antwort würde sonst in den gelöschten Chat schreiben
+            laeufe_stoppen(laeufe_im_chat(int(m[2])))
         with db() as con:
             if m[1] == "memory":
                 con.execute("DELETE FROM memories WHERE id=?", (int(m[2]),))
             else:
                 con.execute("DELETE FROM messages WHERE chat_id=?", (int(m[2]),))
                 con.execute("DELETE FROM chats WHERE id=?", (int(m[2]),))
+        melde_neues()
         self.antwort({"ok": True})
+
+
+class HandyHandler(Handler):
+    """Die zweite Tür: Hier kommen nur Anfragen an, die Tailscale aus dem privaten Netz weiterreicht. Ohne gekoppeltes Gerät
+    gibt es nichts als die Seite zum Koppeln."""
+    handy, timeout = True, 180
+
+    def fremd(self):
+        herkunft, seite_ = self.headers.get("Origin"), self.headers.get("Sec-Fetch-Site")
+        if not HANDY["adresse"] or (self.headers.get("Host") or "").lower() != urllib.parse.urlsplit(HANDY["adresse"]).netloc:
+            return True
+        if self.command != "GET" and herkunft != HANDY["adresse"]:
+            return True
+        aufruf = self.command == "GET" and self.path.partition("?")[0] == "/" and self.headers.get("Sec-Fetch-Mode") == "navigate"
+        return seite_ not in (None, "same-origin", "none") and not aufruf  # einem Link zur App darf man folgen
+
+    def geraet(self):
+        """Das gekoppelte Handy hinter dieser Anfrage, erkannt am Cookie oder an seiner festen Adresse im Tailscale-Netz."""
+        keks = re.search(r"(?:^|;\s*)__Host-kihub=([\w-]{20,100})(?:;|$)", self.headers.get("Cookie") or "")
+        kennung, adresse = hashlib.sha256(keks[1].encode()).hexdigest() if keks else "", self.von_wo()
+        with db() as con:
+            for r in con.execute("SELECT * FROM geraete"):
+                if secrets.compare_digest(r["schluessel"], kennung) or adresse and adresse in json.loads(r["adressen"] or "[]"):
+                    if time.time() - r["zuletzt"] > 60:
+                        con.execute("UPDATE geraete SET zuletzt=? WHERE id=?", (time.time(), r["id"]))
+                    return dict(r)
+
+    def von_wo(self):
+        """Die Adresse des Geräts im Tailscale-Netz. Diesen Kopf setzt Tailscale selbst, das Gerät kann ihn nicht fälschen."""
+        try:
+            ip = ipaddress.ip_address((self.headers.get("X-Forwarded-For") or "").strip())
+        except ValueError:
+            return ""
+        netz = ipaddress.ip_network("100.64.0.0/10" if ip.version == 4 else "fd7a:115c:a1e0::/48")
+        return str(ip) if ip in netz else ""
+
+    def ablehnen(self, text, code):
+        with contextlib.suppress(OSError, ValueError):  # erst zu Ende zuhören, sonst kommt die Antwort nicht an
+            self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1 << 20))
+        self.antwort({"error": text, "koppeln": code == 401}, code)
+
+    def do_GET(self):
+        pfad = self.path.partition("?")[0]
+        if self.fremd():
+            return self.ablehnen("Kein Zugriff", 403)
+        if pfad == "/manifest.webmanifest":
+            return self.antwort(MANIFEST, ctype="application/manifest+json")
+        if pfad in HANDY_DATEIEN:
+            return self.datei_frei(pfad)
+        g = self.geraet()
+        if not g:
+            return self.datei_frei("/handy/start.html") if pfad == "/" else self.ablehnen("Dieses Handy ist nicht mehr gekoppelt.", 401)
+        if pfad == "/":
+            return self.app_senden()
+        if pfad == "/api/ich":
+            return self.antwort({"id": g["id"], "name": g["name"], "erstellt": g["erstellt"]})
+        if pfad == "/api/neues":  # dabei sagt das Handy, ob es vom Startbildschirm läuft und welche Fassung es zeigt
+            frage = dict(urllib.parse.parse_qsl(self.path.partition("?")[2]))
+            neu = (1 if frage.get("app") == "1" else g["app"], frage.get("v", "")[:12] or g["version"])
+            if neu != (g["app"], g["version"]):
+                with db() as con:
+                    con.execute("UPDATE geraete SET app=?, version=? WHERE id=?", (*neu, g["id"]))
+        if NUR_PC_RX.fullmatch(pfad):
+            return self.ablehnen("Das geht nur am PC.", 403)
+        super().do_GET()
+
+    def do_POST(self):
+        if self.fremd():
+            return self.ablehnen("Kein Zugriff", 403)
+        if self.path == "/api/koppeln":
+            try:
+                b = self.body()
+                schluessel = koppeln(b.get("code"), b.get("name"), self.von_wo())
+            except Exception as e:
+                return self.antwort({"error": str(e) if isinstance(e, ProviderError) else "Das hat nicht geklappt."}, 403)
+            return self.mit_keks(schluessel)
+        g = self.geraet()
+        if not g:
+            return self.ablehnen("Dieses Handy ist nicht mehr gekoppelt.", 401)
+        if self.path == "/api/melden":
+            handy_fehler(g["name"], self.body().get("text"), self.headers.get("User-Agent"))
+            return self.antwort({"ok": True})
+        if self.path == "/api/ich":  # sich selbst abmelden
+            geraete(g["id"])
+            melde_neues()
+            return self.mit_keks("")
+        if NUR_PC_RX.fullmatch(self.path):
+            return self.ablehnen("Das geht nur am PC.", 403)
+        super().do_POST()
+
+    def do_DELETE(self):
+        if self.fremd() or not self.geraet():
+            return self.ablehnen("Kein Zugriff", 403)
+        super().do_DELETE()
+
+    def mit_keks(self, schluessel):
+        self.send_response(200)
+        self.send_header("Set-Cookie", f"__Host-kihub={schluessel}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age={34560000 if schluessel else 0}")
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", "12")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(b'{"ok": true}')
+
+    def app_senden(self):
+        """Die App selbst. Hat das Handy diese Version schon, reichen ein paar Bytes."""
+        daten, marke = seite("handy"), f'"{SEITE["version"]}"'
+        neu = self.headers.get("If-None-Match") != marke
+        packen = neu and "gzip" in (self.headers.get("Accept-Encoding") or "")
+        if packen:
+            if SEITE.get("gepackt", ("",))[0] != marke:
+                SEITE["gepackt"] = marke, gzip.compress(daten, 9)
+            daten = SEITE["gepackt"][1]
+        self.send_response(200 if neu else 304)
+        self.send_header("ETag", marke)
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Vary", "Accept-Encoding, Cookie")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if neu:
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(daten)))
+            if packen:
+                self.send_header("Content-Encoding", "gzip")
+        self.end_headers()
+        if neu:
+            self.wfile.write(daten)
+
+    def datei_frei(self, pfad):
+        try:
+            with open(os.path.join(HERE, *(["handy"] if pfad == "/sw.js" else []), *pfad.strip("/").split("/")), "rb") as f:
+                daten = f.read()
+        except OSError:
+            return self.antwort({"error": "Nicht gefunden"}, 404)
+        if pfad == "/handy/start.html" and "ohne-netz" in self.path:  # diese Fassung legt sich das Handy für später hin
+            daten = daten.replace(b"<html", b'<html data-lage="ohne-netz"', 1)
+        if pfad == "/sw.js":  # mit jeder neuen Fassung holt sich das Handy auch diese Dateien frisch
+            daten = daten.replace(b"__VERSION__", SEITE["version"].encode())
+        self.antwort(daten, ctype=HANDY_DATEIEN[pfad], behalten=pfad.endswith((".png", ".woff2")))
 
 
 class Server(ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"  # unter Windows könnte sonst ein zweiter Start denselben Port belegen
     request_queue_size = 64  # beim Öffnen fragt die Seite vieles auf einmal ab, mit den üblichen 5 geht dabei etwas verloren
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exception(), ConnectionError):  # Fenster zu oder Handy weg ist kein Fehler
+            super().handle_error(request, client_address)
 
 
 def oeffne_fenster(url, warten):
@@ -5984,26 +6904,42 @@ def fenster_offen():
         return False
 
 
+def argument(name):
+    return next((a.partition("=")[2] for a in sys.argv if a.startswith(name + "=")), None)
+
+
 def main():
     init_db()
+    handy_laden()
+    seite_laden()
     url = f"http://127.0.0.1:{PORT}"
-    for versuch in range(6):
+    nachfolger, still = argument("--nachfolger"), "--hintergrund" in sys.argv
+    if nachfolger:  # nach einem Update: Bis hierhin lief der neue Code ohne Fehler, jetzt löst er die alte App ab
+        uebernehmen(nachfolger)
+        handy_laden()  # was sich beim Warten geändert hat
+        seite_laden()
+    for versuch in range(40 if nachfolger else 6):
         try:
-            server = Server(("127.0.0.1", PORT), Handler)
+            server = _server["pc"] = Server(("127.0.0.1", PORT), Handler)
             break
         except OSError:  # läuft schon: nur ein weiteres Fenster öffnen
-            if versuch == 0:
+            if still:
+                return
+            if versuch == 0 and not nachfolger:
                 oeffne_fenster(url, warten=False)
-            time.sleep(1)
+            time.sleep(.25 if nachfolger else 1)
+            if versuch == 3 and not nachfolger and not fenster_offen():  # das alte Edge ging gerade erst zu und nahm es mit
+                oeffne_fenster(url, warten=False)
     else:
         return
     # Hat man das Fenster gerade erst geschlossen, beendet sich die alte App noch (dann landet man hier, statt nur
     # ein Fenster in der alten zu öffnen). Erst warten, bis das alte Edge ganz zu ist, sonst geht das neue Fenster mit zu.
-    for _ in range(16):
+    for _ in range(0 if nachfolger or still else 16):
         if not fenster_offen():
             break
         time.sleep(0.5)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=handy_tuer, daemon=True).start()
     threading.Thread(target=pruefe_alle, daemon=True).start()  # Keys kurz testen, kaputte erst mal auslassen
     threading.Thread(target=konten_pruefen, daemon=True).start()  # Claude Code, Codex, Antigravity angemeldet?
     threading.Thread(target=skills, daemon=True).start()  # Skill-Liste schon mal holen
@@ -6011,19 +6947,42 @@ def main():
         print("KI-Hub läuft auf", url, flush=True)
         threading.Event().wait()
     start = time.time()
-    oeffne_fenster(url, warten=True)  # Fenster zu = App beendet
+    threading.Thread(target=dateien_beobachten, daemon=True).start()
+    if not (nachfolger or still):
+        oeffne_fenster(url, warten=True)  # Fenster zu = App beendet, außer das Handy braucht sie noch
     # Startet Edge sich selbst neu (z. B. nach einem Update) oder lief es schon, kehrt der Aufruf sofort zurück:
     # dann weiterlaufen, solange noch ein App-Fenster offen ist.
-    while time.time() - start < 15 or fenster_offen():
+    while time.time() - start < 15 or fenster_offen() or im_hintergrund():
         time.sleep(1)
+    laeufe_stoppen([l for l in list(LAEUFE.values()) if not l.fertig])  # das Bisherige noch speichern
     server.shutdown()
     for proc in list(_arbeiter):
         beende(proc)
 
 
+def neue_version_melden():
+    """python app.py --aktualisieren: sagt der laufenden App, dass neue Dateien da sind, und wartet auf das Ergebnis."""
+    try:
+        r = lokal("/api/aktualisieren", {})
+    except urllib.error.HTTPError as e:
+        return print("Das Update geht nicht:", json.load(e).get("error"))
+    except OSError:
+        return print("KI-Hub läuft gerade nicht. Beim nächsten Start ist die neue Version da.")
+    if r["was"] != "neustart":
+        return print("Neue Oberfläche ist da, offene Seiten laden sie gleich." if r["was"] == "seite" else "Alles ist schon aktuell.")
+    print("Der neue Code übernimmt, sobald keine Antwort mehr läuft." if r["wartet"] else "Der neue Code übernimmt gerade.", flush=True)
+    for _ in range(int(argument("--warten") or 60)):
+        time.sleep(1)
+        with contextlib.suppress(OSError, ValueError):
+            with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/api/neues", timeout=5) as a:
+                if json.load(a)["version"] != r["version"]:
+                    return print("Fertig: Die neue Version läuft.")
+    print("Die alte Version läuft noch. Entweder arbeitet sie noch an etwas, oder der neue Code startet nicht (siehe fehler.log).")
+
+
 if __name__ == "__main__":
     try:
-        main()
+        neue_version_melden() if "--aktualisieren" in sys.argv else main()
     except Exception:  # pythonw zeigt Fehler nirgends an: darum in fehler.log schreiben
         import traceback
         with open(os.path.join(HERE, "fehler.log"), "a", encoding="utf-8") as f:

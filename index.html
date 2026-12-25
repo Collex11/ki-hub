@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="de">
+<!-- Nach jeder Änderung hier: python app.py --aktualisieren (bringt sie in die laufende App und aufs Handy) -->
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>KI-Hub</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bh' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%230b1646'/%3E%3Cstop offset='.7' stop-color='%232146a0'/%3E%3C/linearGradient%3E%3CradialGradient id='ba' cx='.26' cy='0' r='.62'%3E%3Cstop offset='0' stop-color='%2346dcae' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%2346dcae' stop-opacity='0'/%3E%3C/radialGradient%3E%3CclipPath id='bc'%3E%3Crect width='64' height='64' rx='14'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23bc)'%3E%3Crect width='64' height='64' fill='url(%23bh)'/%3E%3Crect width='64' height='64' fill='url(%23ba)'/%3E%3Crect x='46' y='8' width='10' height='10' fill='%23f5f3ec'/%3E%3Crect x='0' y='53' width='64' height='4' fill='%23e6edfc'/%3E%3Crect x='0' y='57' width='64' height='7' fill='%230d1f55'/%3E%3Crect x='26' y='12' width='12' height='7' fill='%236f2f1a'/%3E%3Crect x='20' y='18' width='24' height='7' fill='%236f2f1a'/%3E%3Crect x='14' y='24' width='36' height='7' fill='%236f2f1a'/%3E%3Crect x='8' y='30' width='48' height='7' fill='%236f2f1a'/%3E%3Crect x='26' y='12' width='12' height='3' fill='%23eef3ff'/%3E%3Crect x='20' y='18' width='6' height='3' fill='%23eef3ff'/%3E%3Crect x='38' y='18' width='6' height='3' fill='%23eef3ff'/%3E%3Crect x='14' y='24' width='6' height='3' fill='%23eef3ff'/%3E%3Crect x='44' y='24' width='6' height='3' fill='%23eef3ff'/%3E%3Crect x='8' y='30' width='6' height='3' fill='%23eef3ff'/%3E%3Crect x='50' y='30' width='6' height='3' fill='%23eef3ff'/%3E%3Crect x='12' y='36' width='40' height='18' fill='%23dd662d'/%3E%3Crect x='17' y='40' width='10' height='9' fill='%23ffe9a3'/%3E%3Crect x='37' y='40' width='10' height='9' fill='%23ffe9a3'/%3E%3C/g%3E%3C/svg%3E">
 <style>
@@ -153,6 +154,10 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .del.armed::after { content: 'Löschen?'; }
 .c-acts:has(.del.armed) .c-act { display: none; }
 .chat:has(.del.armed) .t { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 130px), transparent calc(100% - 92px)); mask-image: linear-gradient(90deg, #000 calc(100% - 130px), transparent calc(100% - 92px)); }
+.chat.laeuft .t::before, .chat.fragt .t::before, .chat.frisch .t::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 9px; border-radius: 4px; vertical-align: 2px; background: #fff; }
+.chat.laeuft .t::before { animation: blinken 1.2s ease-in-out infinite; }
+.chat.fragt .t::before { background: var(--warn); }
+.chat.frisch .t::before { background: var(--ok); }
 .t-feld { flex: 1; min-width: 0; height: 28px; margin: 0 -6px; padding: 0 6px; border: 1px solid rgba(255,255,255,.5); border-radius: 7px; outline: 0; background: rgba(5,10,20,.4); }
 .side-empty { padding: 20px 12px; font-size: 13.5px; color: var(--text-3); }
 .leaving { overflow: hidden; animation: zuklappen .32s var(--ease) forwards; }
@@ -178,7 +183,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .mem-toggle > svg { display: none; }
 .rund { justify-content: center; width: 44px; }
 .rund svg { width: 20px; height: 20px; }
-.pop, .ki-menu, .skills-pop, #mPop, .welt-pop { border: 1px solid var(--linie-2); border-radius: 18px; background: var(--glas-2); color: var(--text); -webkit-backdrop-filter: blur(34px) saturate(1.4); backdrop-filter: blur(34px) saturate(1.4); box-shadow: var(--schatten-2); }
+.pop, .ki-menu, .skills-pop, #mPop, .welt-pop, .blatt { border: 1px solid var(--linie-2); border-radius: 18px; background: var(--glas-2); color: var(--text); -webkit-backdrop-filter: blur(34px) saturate(1.4); backdrop-filter: blur(34px) saturate(1.4); box-shadow: var(--schatten-2); }
 .pop { position: absolute; top: calc(100% + 8px); left: 0; width: 372px; max-height: calc(100vh - 88px); overflow-y: auto; padding: 7px; opacity: 0; visibility: hidden; transform-origin: 40px 0; transform: translateY(-8px) scale(.97); transition: opacity .18s, transform .32s var(--ease), visibility 0s .2s; }
 .picker.open .pop { opacity: 1; visibility: visible; transform: none; transition: opacity .18s, transform .45s var(--feder), visibility 0s; }
 .pop-title { padding: 9px 11px 7px; font-size: 12.5px; font-weight: 550; color: var(--text-3); }
@@ -227,6 +232,10 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .schalter::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9px; background: #fff; transition: translate .4s var(--feder), background .25s; }
 [aria-checked="true"] > .schalter { background: #f8f9fc; }
 [aria-checked="true"] > .schalter::after { translate: 16px 0; background: #1a2740; }
+
+.netz { position: absolute; z-index: 5; top: 56px; left: 50%; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 9px 16px; border: 1px solid var(--linie-2); border-radius: 20px; background: var(--glas-2); font-size: 13.5px; opacity: 0; visibility: hidden; translate: -50% -10px; transition: opacity .3s, translate .5s var(--ease), visibility 0s .3s; }
+.netz.da { opacity: 1; visibility: visible; translate: -50% 0; transition: opacity .3s, translate .5s var(--ease); }
+.netz i { width: 8px; height: 8px; flex: none; border-radius: 4px; background: var(--warn); animation: blinken 1.2s ease-in-out infinite; }
 
 /* ---------- Startseite: wie das Menü eines Spiels ---------- */
 .scroll { flex: 1; min-height: 0; overflow-y: auto; container-type: inline-size; padding: 84px 28px 200px; -webkit-mask-image: linear-gradient(180deg, transparent 0 50px, #000 92px); mask-image: linear-gradient(180deg, transparent 0 50px, #000 92px); }
@@ -364,7 +373,7 @@ html[data-licht="tag"] .start-kopf p { text-shadow: 0 1px 3px rgba(6,22,52,.5), 
 .tool.nur-letzte { display: none; }
 #thread > .msg.ai:last-child .tool.nur-letzte, #thread > .msg.user:has(+ .msg.ai:last-child) .tool.nur-letzte, #thread > .msg.user:last-child .tool.nur-letzte { display: flex; }
 .app:has(#composer.busy) .tool.nur-letzte { display: none !important; }
-.msg.ohne-text .tool[data-copymsg], .msg.ohne-text .tool[data-vorlesen] { display: none; }
+.msg.ohne-text .tool:is([data-copymsg], [data-vorlesen], [data-teilen]) { display: none; }
 .u-tools { position: absolute; right: 0; top: 100%; display: flex; gap: 2px; padding-top: 3px; opacity: 0; transition: opacity .2s; }
 .msg.user:hover .u-tools, .u-tools:focus-within { opacity: 1; }
 .msg.user.edit .u-tools, .msg.user.edit .bubble { display: none; }
@@ -791,6 +800,44 @@ dialog.closing::backdrop { animation: einblenden .2s ease reverse forwards; }
 .dlg-body { flex: 1; min-height: 0; overflow-y: auto; }
 .dlg-foot { display: flex; justify-content: flex-end; gap: 9px; padding: 13px 18px 16px; border-top: 1px solid var(--linie); }
 
+/* ---------- KI-Zentrale: das Handy verbinden ---------- */
+.z-seite[data-seite="handy"] { min-height: 100%; padding: 24px 28px 28px; border-top: 1px solid var(--linie); }
+#settings:has([data-seite="handy"]:not([hidden])) .dlg-foot { display: none; }  /* hier gilt alles sofort */
+.hy-kopf h3 { margin: 0 0 5px; font-size: 21px; font-weight: 680; letter-spacing: -.02em; }
+.hy-kopf p { max-width: 640px; margin: 0; color: var(--text-2); }
+.hy-los { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 22px; }
+.hy-los .btn { min-height: 44px; padding: 0 22px; border-radius: 13px; font-size: 15px; }
+.hy-los span { font-size: 13.5px; color: var(--text-3); }
+.hs { margin: 22px 0 0; padding: 0; list-style: none; counter-reset: hs; }
+.hs li { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 17px; padding: 17px 0; border-top: 1px solid var(--linie); counter-increment: hs; }
+.hs li:last-child { border-bottom: 1px solid var(--linie); }
+.hs li::before { content: counter(hs); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 15px; background: var(--f2); font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hs li.jetzt::before { background: #f8f9fc; color: #111a2c; }
+.hs li.fertig::before { content: ''; background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2306281a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7 10 16.5 5.5 12'/%3E%3C/svg%3E") center / 18px no-repeat; }
+.hs li.spaeter { opacity: .5; }
+.hs h4 { margin: 3px 0 0; font-size: 15.5px; font-weight: 620; line-height: 24px; }
+.hs h4 em { margin-left: 9px; font-size: 13.5px; font-style: normal; font-weight: 450; color: var(--text-3); overflow-wrap: anywhere; }
+.hs p { max-width: 560px; margin: 3px 0 0; font-size: 14px; color: var(--text-2); }
+.hy-tun { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 13px; }
+.hy-warn { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 13px 16px; border-radius: 14px; background: rgba(246,189,85,.13); font-size: 14px; }
+.hy-warn svg { width: 19px; height: 19px; flex: none; color: var(--warn); } .hy-warn .btn { flex: none; margin-left: auto; }
+.hy-qr { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 24px; margin-top: 15px; }
+.hy-qr > svg { width: 176px; height: 176px; padding: 4px; border-radius: 18px; background: #fff; stroke: none; }
+.hy-qr.klein > svg { width: 132px; height: 132px; border-radius: 15px; }
+.hy-qr p { max-width: 400px; } .hy-qr p + p { margin-top: 12px; }
+.hy-code { display: block; margin-top: 3px; font: 650 25px/1.3 var(--mono); letter-spacing: .07em; color: var(--text); user-select: all; }
+.hy-frisch { display: flex; gap: 15px; margin-top: 20px; padding: 17px 19px; border-radius: 16px; background: var(--f2); }
+.hy-frisch > svg { width: 22px; height: 22px; flex: none; margin-top: 1px; color: var(--ok, #6fe3b4); }
+.hy-frisch h4 { margin: 0 0 4px; font-size: 16px; font-weight: 650; } .hy-frisch p { max-width: 600px; margin: 0; font-size: 14.5px; color: var(--text-2); } .hy-frisch p b { color: var(--text); font-weight: 620; }
+.hy-liste { display: grid; margin-top: 20px; }
+.hy-z { display: flex; align-items: center; gap: 15px; min-height: 64px; padding: 10px 0; border-top: 1px solid var(--linie); }
+.hy-liste .hy-z:last-child { border-bottom: 1px solid var(--linie); }
+.hy-z > svg { width: 38px; height: 38px; flex: none; padding: 9px; border-radius: 11px; background: var(--f2); }
+.hy-z > span { flex: 1; min-width: 0; font-weight: 600; } .hy-z small { display: block; font-size: 13.5px; font-weight: 400; color: var(--text-2); }
+.hy-z .btn { flex: none; } .hy-z[role="switch"] { width: 100%; text-align: left; }
+.hy-mehr { margin-top: 20px; }
+.btn.armed { background: rgba(255,120,110,.28); color: #fff; }
+
 /* ---------- KI-Zentrale: links die KIs, rechts die gewählte ---------- */
 #settings { width: min(940px, calc(100vw - 40px)); height: min(690px, calc(100vh - 48px)); }
 .z-seite[data-seite="kis"] { display: grid; grid-template-columns: 248px minmax(0, 1fr); height: 100%; border-top: 1px solid var(--linie); }
@@ -847,6 +894,7 @@ dialog.closing::backdrop { animation: einblenden .2s ease reverse forwards; }
 .key-wrap .link { position: absolute; right: 13px; }
 .cli-note { display: flex; align-items: center; gap: 11px; min-height: 42px; font-size: 14px; color: var(--text-2); }
 .cli-note > span:not(.laeuft) { min-width: 0; }
+#vertrautBox { margin-top: 26px; } #vertrautBox .cli-note > svg { width: 18px; height: 18px; flex: none; }
 .cli-note .link, .cli-note .btn { flex: none; margin-left: auto; }
 .cli-note .laeuft { width: 8px; height: 8px; flex: none; border-radius: 4px; background: #fff; animation: blinken 1s ease-in-out infinite; }
 .cli-note.ok > svg { width: 21px; height: 21px; padding: 4px; border-radius: 11px; background: var(--ok); color: #06281a; stroke-width: 3; }
@@ -1177,15 +1225,32 @@ html:not(.mit-gl) #sprech { background: linear-gradient(180deg, #132a57, #0b1730
 @keyframes von-oben { from { opacity: 0; transform: translateY(-34px); } }
 @keyframes von-unten { from { opacity: 0; transform: translateY(46px); } }
 
-/* ---------- Schmale Fenster ---------- */
-#seiteBtn { display: none; }  /* klappt dort die linke Leiste über die Seite */
+/* ---------- Schmale Fenster und Handy ---------- */
+#seiteBtn, .nur-schmal { display: none; }  /* die Leiste klappt dort über die Seite */
+html:not([data-handy]) .nur-handy, html[data-handy] .nur-pc { display: none !important; }
+.c-mehr { display: none; }
+#blatt { inset: 0; width: 100vw; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: rgba(5,10,22,.56); color: inherit; }
+#blatt:popover-open { display: grid; place-items: end center; animation: einblenden .25s ease; }
+.blatt { width: min(440px, calc(100% - 16px)); max-height: calc(var(--hoehe, 100vh) * .8); margin-bottom: calc(var(--tast, 0px) + max(10px, env(safe-area-inset-bottom, 0px))); padding: 10px; overflow-y: auto; overscroll-behavior: contain; border-radius: 26px; animation: blatt-rein .46s var(--ease); }
+@keyframes blatt-rein { from { opacity: 0; translate: 0 70px; } }
+.bl-t { overflow: hidden; padding: 9px 12px 11px; font-size: 14px; font-weight: 550; color: var(--text-2); white-space: nowrap; text-overflow: ellipsis; }
+.bl-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.bl-kacheln button { display: grid; justify-items: center; gap: 9px; padding: 19px 4px 15px; border-radius: 18px; background: var(--f2); font-size: 14.5px; font-weight: 550; }
+.bl-kacheln svg { width: 25px; height: 25px; }
+.bl-z { display: flex; align-items: center; gap: 15px; width: 100%; min-height: 58px; padding: 8px 12px; border-radius: 16px; text-align: left; }
+.bl-z > svg { width: 22px; height: 22px; margin: 0 4px; }
+.bl-z span { flex: 1; min-width: 0; font-size: 16px; font-weight: 550; } .bl-z small { display: block; font-size: 13.5px; font-weight: 400; color: var(--text-2); }
+.bl-z.an { background: var(--f2); } .bl-z .haken { width: 20px; height: 20px; }
+.bl-z.weg { color: #ffb4ad; } .bl-z.armed { background: rgba(255,120,110,.24); color: #fff; }
+:is(.bl-z, .bl-kacheln button):active { background: var(--f3); }
 @media (max-width: 1180px) { .app { grid-template-columns: 226px minmax(0, 1fr) auto auto; } }
-@media (max-width: 880px) {
+@media (max-width: 880px), (pointer: coarse) and (max-height: 500px) {
   .app { grid-template-columns: minmax(0, 1fr) auto; }
   #seiteBtn { display: flex; }
   .side { position: absolute; z-index: 12; top: 12px; left: 12px; bottom: 12px; width: min(290px, calc(100vw - 72px)); background: var(--glas-2); translate: calc(-100% - 24px) 0; visibility: hidden; transition: translate .45s var(--ease), visibility .45s; }
   .app.seite-offen .side { translate: 0 0; visibility: visible; }
-  .main { transition: opacity .3s; } .app.seite-offen .main { opacity: .4; }
+  .app::after { content: ''; position: fixed; inset: 0; z-index: 11; background: rgba(5,10,22,.56); opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .app.seite-offen::after { opacity: 1; pointer-events: auto; }
   .top { gap: 10px; } .picker { margin-right: auto; }
   #toasts { padding-left: 0; }
   .top, .app.panel-open .top { left: 0; }
@@ -1199,21 +1264,126 @@ html:not(.mit-gl) #sprech { background: linear-gradient(180deg, #132a57, #0b1730
   .bib-scroll { margin-inline: -8px; padding-inline: 8px; }
 }
 @media (max-width: 720px) {
-  .z-seite[data-seite="kis"] { grid-template-columns: 66px minmax(0, 1fr); }
-  .z-n { justify-content: center; padding: 8px 0; } .z-n span:last-child { display: none; }
   .zeile { grid-template-columns: minmax(0, 1fr); } .zeile > .z-name { padding: 0; }
   .n-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .n-kachel:nth-child(odd) { padding-left: 0; border-left: 0; }
   .n-kachel:nth-child(n+3) { border-top: 1px solid var(--linie); }
   .such-fuss { display: none; }
 }
+@media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
+  .nur-schmal, #neuBtn { display: flex; } span.nur-schmal { display: inline; } .nur-breit { display: none; }
+  .app { height: var(--hoehe, 100dvh); padding: 0; grid-template-columns: minmax(0, 1fr); }
+  .app:has(.picker.open, .welt.open)::after { z-index: 5; opacity: 1; pointer-events: auto; }
+  .main { margin: 0 var(--rechts) 0 var(--links); }
+  /* Leiste */
+  .side { top: 0; left: 0; bottom: 0; width: min(330px, 86vw); padding: calc(var(--oben) + 14px) 12px max(8px, var(--unten)); border-width: 0 1px 0 0; border-radius: 0 24px 24px 0; background: #0f1625; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; translate: -101% 0; }
+  .app.seite-offen .side { box-shadow: 30px 0 80px -20px rgba(2,6,16,.8); }
+  .app.zieht .side { visibility: visible; transition: none; } .app.zieht::after { opacity: var(--zug, 0); transition: none; }
+  .new-chat { height: 48px; font-size: 16px; } .nav-btn, .ready, .ghost { height: 46px; font-size: 16px; }
+  .chat, .indicator { height: 46px; } .chat { font-size: 15.5px; padding-right: 4px; } .group { font-size: 13px; }
+  .nav-btn kbd, .nav-btn.nur-schmal[hidden] { display: none; }
+  .app:has(.chat.frisch) #seiteBtn::after, .app:has(.chat.fragt) #seiteBtn::after { content: ''; position: absolute; top: 1px; right: 1px; width: 11px; height: 11px; border: 2px solid #16203a; border-radius: 50%; background: var(--ok); }
+  .app:has(.chat.fragt) #seiteBtn::after { background: var(--warn); }
+  /* Kopf: Menü, KI-Auswahl, neuer Chat */
+  .top, .app.panel-open .top { top: calc(var(--oben) + 8px); left: 10px; right: 10px; gap: 8px; }
+  .rund { position: relative; flex: none; } .picker { min-width: 0; } .pick-btn { max-width: 100%; } #pickName { overflow: hidden; text-overflow: ellipsis; }
+  #chatExport, #weltBtn, #memToggle { display: none; }
+  .app:has(.welcome:not(.leave)) #neuBtn { display: none; }
+  .netz { top: calc(var(--oben) + 60px); width: max-content; }
+  #toasts { inset: calc(var(--oben) + 10px) 10px auto; }
+  /* Menüs kommen als Blatt von unten, dort liegt der Daumen */
+  .pop, .welt-pop, #kiMenu, #mPop { position: fixed !important; inset: auto 8px calc(var(--tast) + max(10px, var(--unten))) !important; width: auto !important; max-width: none; max-height: calc(var(--hoehe, 100dvh) * .76) !important; padding: 10px; border-radius: 26px; overscroll-behavior: contain; }
+  .pop, .welt-pop { transform: translateY(60px); transform-origin: 50% 100%; } #kiMenu:popover-open, #mPop:popover-open { animation: blatt-rein .46s var(--ease); }
+  #kiMenu::backdrop, #mPop::backdrop { background: rgba(5,10,22,.56); }
+  body:has(#kiMenu:popover-open) .app, #settings:has(#mPop:popover-open) :is(.dlg-head, .dlg-body, .dlg-foot) { pointer-events: none; }
+  .opt { min-height: 56px; } .opt.klein { min-height: 50px; } .opt-text b { font-size: 16px; } .opt-text small { font-size: 13.5px; } .rw-k { height: 38px; padding: 0 14px 0 10px; border-radius: 19px; font-size: 14px; }
+  .rat-wahl > div { padding: 0 6px 0 8px; } .pop-foot { height: 46px; font-size: 15px; } .welt-pop { padding: 18px 16px; } .welt-w { padding: 14px 0 11px; font-size: 13px; }
+  html[data-handy] .opt.klein { display: none; }
+  .ask:not(.done) .ask-t { white-space: normal; } .ask .row { flex-direction: column; } .ask .row .btn { width: 100%; min-height: 44px; justify-content: center; }  /* wer etwas erlaubt, soll es ganz lesen können */
+  /* Verlauf */
+  .thread { --ein: 0px; } .md :is(th, td) { min-width: 5.6em; }
+  .scroll { padding: calc(var(--oben) + 68px) 16px 150px; -webkit-mask-image: linear-gradient(180deg, transparent 0 calc(var(--oben) + 34px), #000 calc(var(--oben) + 68px)); mask-image: linear-gradient(180deg, transparent 0 calc(var(--oben) + 34px), #000 calc(var(--oben) + 68px)); }
+  .welcome { min-height: calc(var(--hoehe, 100dvh) - var(--oben) - 68px - var(--pb, 100px)); }
+  .welcome h1 { max-width: none; font-size: clamp(33px, 10.6cqi, 46px); } .start-kopf { padding-top: 6px; } .start-tag { font-size: 16px; } .start-frage { font-size: 19px; }
+  .suggest { gap: 9px; } .sug { gap: 5px; padding: 13px 14px; } .sug-t { -webkit-line-clamp: 2; font-size: 13.5px; } .sug-kopf { gap: 8px; } .sug-neu { height: 38px; border-radius: 19px; }
+  .start-ideen { transition: opacity .2s; } .tastatur .start-ideen { opacity: 0; visibility: hidden; } .tastatur .welcome { min-height: 0; }
+  .md, .bubble, .u-edit textarea { font-size: 16px; } .u-wrap { max-width: 86%; } .msg { margin-bottom: 30px; }
+  .w-chip { min-height: 44px; border-radius: 22px; font-size: 15px; }
+  /* Eingabe: eine Zeile mit Plus, Feld und einem Knopf */
+  .composer-wrap { padding: 0 10px max(10px, var(--unten)); } .tastatur .composer-wrap { padding-bottom: 8px; }
+  .composer, .main:has(.welcome:not(.leave)) .composer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; max-width: none; padding: 5px; }
+  .composer::before { border-radius: 28px; }
+  .composer textarea { grid-column: 2; grid-row: 2; min-height: 44px; max-height: min(170px, calc(var(--hoehe, 100dvh) * .34)); padding: 10px 6px 10px 3px; line-height: 24px; }
+  .composer-row { display: contents; } .c-left { grid-column: 1; grid-row: 2; margin: 0; } .c-right { grid-column: 3; grid-row: 2; }
+  .c-left > :not(#plusBtn) { display: none; } #plusBtn { justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 22px; color: var(--text); } #plusBtn svg { width: 23px; height: 23px; }
+  .composer .chips { grid-column: 1 / -1; margin: 4px 4px 6px; } .chip.modus { max-width: 100%; }
+  .composer:not(.etwas, .busy) .sprach-btn:not([hidden]) { background: #f8f9fc; color: #111a2c; } .composer:not(.etwas, .busy) .sprach-btn:not([hidden]) + .send, .composer:is(.etwas, .busy) .sprach-btn { display: none; }
+  .skills-pop { width: 100%; max-height: calc(var(--hoehe, 100dvh) - var(--oben) - 160px); border-radius: 24px; } .sk { min-height: 54px; }
+  /* Fenster füllen den Bildschirm */
+  #settings, #suche { width: 100vw; max-width: none; height: var(--hoehe, 100dvh); max-height: none; margin: 0; padding: var(--oben) var(--rechts) 0 var(--links); border: 0; border-radius: 0; background: #111a2c; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+  .dlg-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding: 8px 8px 12px 18px; } .dlg-head h2 { font-size: 23px; } .dlg-head .icon-btn { width: 44px; height: 44px; }
+  .z-tabs { grid-column: 1 / -1; grid-row: 2; margin-right: 10px; border-radius: 13px; } .z-tabs button { flex: 1; padding: 9px 8px; font-size: 15px; text-align: center; }
+  .dlg-foot { padding: 10px 14px max(10px, var(--unten)); } .dlg-foot .btn { flex: 1; min-height: 48px; font-size: 15.5px; }
+  #settings:has([data-seite="nutzung"]:not([hidden])) .dlg-foot { display: none; } .n-kopf { flex-wrap: wrap; } .n-kopf .seg { width: 100%; } .n-kopf .seg button { flex: 1; padding-inline: 6px; } .n-kopf .link { margin-left: 0; }
+  .z-seite[data-seite="kis"] { display: flex; flex-direction: column; }
+  .z-nav { flex: none; flex-direction: row; gap: 7px; padding: 11px 16px; overflow: auto hidden; border-right: 0; border-bottom: 1px solid var(--linie); scrollbar-width: none; }
+  .z-n, .z-n:first-child { flex: none; width: auto; gap: 9px; margin: 0; padding: 9px 15px 9px 10px; border-radius: 21px; background: var(--f1); } .z-n.on { background: var(--f3); } .z-n .orb { width: 22px; height: 22px; } .z-n small, .z-n:first-child::after { display: none; }
+  .z-details, .z-seite:is([data-seite="nutzung"], [data-seite="handy"]) { padding: 18px 18px 24px; } .z-details { flex: 1; overscroll-behavior: contain; }
+  .how-step { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; } .how-step p { grid-column: 1 / -1; grid-row: 2; }
+  .prov-kopf { flex-wrap: wrap; gap: 13px; } .prov-kopf > .orb { width: 42px; height: 42px; } .seg.einsatz { width: 100%; } .einsatz button { flex: 1; padding: 9px 4px; }
+  .hy-z { gap: 13px; } .hy-qr { grid-template-columns: minmax(0, 1fr); }
+  .such-kopf { gap: 12px; padding: 12px 8px 12px 18px; } .such-kopf input { height: 44px; } .such-e { min-height: 56px; } .such-k { display: none; }
+  /* Gedächtnis, Vorschau und Bibliothek */
+  .mem { inset: 0; width: auto; margin: 0; padding: 0 var(--rechts) 0 var(--links); border: 0; border-radius: 0; background: #111a2c; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .app.mem-closed .mem { width: auto; translate: 0 40px; } .mem { transition: opacity .3s, translate .5s var(--ease), visibility 0s; } .app.mem-closed .mem-inner { transform: none; }
+  .mem-inner { width: auto; padding: calc(var(--oben) + 10px) 14px max(10px, var(--unten)); } .mem-head h3 { font-size: 23px; } .mem-card { padding: 14px 46px 14px 6px; font-size: 15.5px; } .mem-add { min-height: 52px; padding-left: 18px; border-radius: 26px; } .mem-add .icon-btn { width: 42px; height: 42px; border-radius: 21px; background: var(--f3); }
+  .p-head { padding: calc(var(--oben) + 8px) 6px 8px 16px; } .p-body { padding-bottom: var(--unten); }
+  .bib { padding: calc(var(--oben) + 12px) 16px 0; } .bib-scroll { margin-inline: -16px; padding: 10px 16px calc(var(--unten) + 30px); } .bib-filter button { padding: 9px 14px; }
+  /* Bild groß, Sprechen */
+  #schau, #sprech { height: 100dvh; max-height: none; } .schau-b { padding: calc(var(--oben) + 60px) 8px 8px; } .schau-x { top: calc(var(--oben) + 8px); right: 10px; } .schau-n { display: none; }
+  .schau-f { flex-direction: column; gap: 14px; padding: 10px 14px max(18px, var(--unten)); } .schau-t { text-align: center; } .schau-t b { max-width: 84vw; } .schau-a { width: 100%; } .schau-a .btn { flex: 1; min-height: 46px; }
+  .sp-kopf { padding: calc(var(--oben) + 8px) 10px 0; } .sp-kugel { width: min(340px, 90vw); } .sp-text { height: 150px; font-size: 24px; } .sp-fuss { padding: 8px 14px; } .sp-fuss .btn { flex: 1; min-height: 54px; border-radius: 27px; font-size: 16px; } .sp-tipp { padding: 6px 20px max(16px, var(--unten)); }
+}
+/* Mit dem Finger bedient: größere Ziele, nichts, was es nur unter dem Mauszeiger gibt */
+:root { --oben: env(safe-area-inset-top, 0px); --unten: env(safe-area-inset-bottom, 0px); --links: env(safe-area-inset-left, 0px); --rechts: env(safe-area-inset-right, 0px); --tast: 0px; }
+@media (pointer: coarse) {
+  :root { --unschaerfe: blur(16px) saturate(1.3); }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { position: fixed; inset: 0; width: 100%; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  button, a, label { touch-action: manipulation; } button, .side, .top, .bl-t, .dlg-head { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, .field, .field.mono, .u-edit textarea { font-size: 16px; }  /* kleiner, und das iPhone zoomt beim Antippen hinein */
+  .scroll, .chats, .mem-list, .bib-scroll, .dlg-body, .such-liste { overscroll-behavior: contain; }
+  .c-acts, .chat .t::after { display: none; } .c-mehr { display: grid; place-items: center; width: 44px; height: 100%; flex: none; border-radius: 10px; color: var(--text-3); } .c-mehr svg { width: 20px; height: 20px; }
+  .chat:is(:hover, :focus-within) .t { text-overflow: ellipsis; -webkit-mask-image: none; mask-image: none; }
+  .tools { margin-left: calc(var(--ein) - 12px); opacity: 1; } .tool { height: 42px; min-width: 42px; justify-content: center; } .tool svg { width: 18px; height: 18px; }
+  .u-tools { pointer-events: none; } .msg.user .u-tools { opacity: 0; } .msg.user.zeig .u-tools { opacity: 1; pointer-events: auto; } .msg.user { transition: margin .3s var(--ease); } .msg.user.zeig { margin-bottom: 48px; }
+  .kb-acts { opacity: 1; translate: none; } .kb-acts .icon-btn, .icon-btn { width: 42px; height: 42px; }
+  .mem-card .del { top: 5px; right: 0; width: 42px; height: 42px; opacity: .7; } .mem-card .del.armed { width: auto; height: 34px; top: 9px; opacity: 1; }
+  .chip { height: 50px; } .chip .x { right: 4px; width: 36px; height: 36px; border-radius: 18px; } .chip.modus, .chip.skill { height: 42px; border-radius: 21px; } .formate button { height: 34px; padding: 0 11px; }
+  .btn.sm { min-height: 40px; } .seg button { min-height: 38px; } .link { padding-block: 8px; } .sug-neu, .code-acts .tool { min-height: 38px; }
+  .sug:hover, .art-card:hover, .fcard:hover, .u-img:hover, .w-chip:hover { translate: none; } :is(.sug, .art-card, .w-chip, .fcard, .nav-btn, .chat, .opt, .such-e, .sk):active { background: var(--f3); } .rund:active, .send:active { scale: .92; }
+  kbd { display: none; }
+}
+.finger :focus-visible, .finger .chat:has(.t:focus-visible) { outline: none; }
+@media (pointer: coarse) and (min-width: 721px) and (min-height: 501px) {  /* Tablet: der Aufbau vom PC, mit Platz für die Leisten vom Gerät */
+  .app { height: var(--hoehe, 100vh); padding: max(12px, var(--oben)) max(12px, var(--rechts)) max(12px, var(--unten)) max(12px, var(--links)); }
+  .app .side, .app .mem { top: max(12px, var(--oben)); bottom: max(12px, var(--unten)); }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
 
 </style>
+<script>  /* Fehler auf dem Handy sieht dort niemand: Sie kommen in fehler.log auf dem PC */
+  if (document.documentElement.dataset.handy) {
+    let zahl = 0;
+    const melde = text => { if (text && zahl++ < 3) fetch('/api/melden', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: String(text).slice(0, 500) }) }).catch(() => {}); };
+    addEventListener('error', e => melde(e.message && `${e.message} (Zeile ${e.lineno})`));
+    addEventListener('unhandledrejection', e => { const f = e.reason; if (/^(Type|Reference|Syntax|Range|Security|NotSupported)Error$/.test(f?.name) && !/load failed|fetch|network|connection/i.test(f.message)) melde(`${f.name}: ${f.message} ${f.stack || ''}`); });
+  }
+</script>
 <script>  /* Intro nur beim ersten Öffnen des Fensters, nicht beim Neuladen */
-  try { if (!sessionStorage.getItem('kiIntro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  try { if (!(document.documentElement.dataset.handy ? localStorage : sessionStorage).getItem('kiIntro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.documentElement.classList.add('mit-intro');
     setTimeout(() => document.documentElement.classList.remove('mit-intro'), 7000);  // Notbremse, falls etwas hängt
   } } catch {}
@@ -1232,6 +1402,9 @@ html:not(.mit-gl) #sprech { background: linear-gradient(180deg, #132a57, #0b1730
     <div class="side-nav">
       <button class="nav-btn" id="suchBtn" data-nav="suche" title="Chats, Nachrichten und Artefakte durchsuchen (Strg+K)"><i data-i="search"></i>Suchen<kbd>Strg K</kbd></button>
       <button class="nav-btn" id="bibBtn" data-nav="bib" title="Alle Artefakte aus allen Chats (Strg+Umschalt+B)"><i data-i="lib"></i>Bibliothek<span class="badge" id="bibZahl"></span></button>
+      <button class="nav-btn nur-schmal" id="memNav"><i data-i="book"></i>Gedächtnis<span class="badge mem-zahl"></span></button>
+      <button class="nav-btn nur-schmal" id="weltNav"><i data-i="berg"></i>Aussehen</button>
+      <button class="nav-btn" id="handyBtn" data-settings="handy" title="KI-Hub als App auf dein Handy holen" hidden><i data-i="handy"></i>Aufs Handy holen</button>
     </div>
     <nav class="chats" id="chats"><div class="indicator" id="indicator"></div><div id="chatItems"></div></nav>
     <div class="side-foot">
@@ -1253,9 +1426,11 @@ html:not(.mit-gl) #sprech { background: linear-gradient(180deg, #132a57, #0b1730
           <button class="rund" id="weltBtn" title="Aussehen: Tageszeit und Jahreszeit der Welt" aria-label="Aussehen" aria-haspopup="true" aria-expanded="false"><i data-i="berg"></i></button>
           <div class="welt-pop" id="weltPop"></div>
         </div>
-        <button class="mem-toggle" id="memToggle" title="Was alle KIs über dich wissen"><span>Gedächtnis</span><span class="badge" id="memCount">0</span></button>
+        <button class="mem-toggle" id="memToggle" title="Was alle KIs über dich wissen"><span>Gedächtnis</span><span class="badge mem-zahl" id="memCount">0</span></button>
+        <button class="rund nur-schmal" id="neuBtn" title="Neuer Chat" aria-label="Neuer Chat"><i data-i="neu"></i></button>
       </div>
     </header>
+    <div class="netz" id="netz" role="status"><i></i><span>Keine Verbindung zum PC, ich versuche es weiter …</span></div>
     <section class="scroll" id="scroll"><div class="thread" id="thread"></div></section>
     <footer class="composer-wrap" id="composerWrap">
       <button class="to-bottom" id="toBottom" aria-label="Nach unten"><i data-i="down"></i></button>
@@ -1265,6 +1440,7 @@ html:not(.mit-gl) #sprech { background: linear-gradient(180deg, #132a57, #0b1730
         <textarea id="input" rows="1" placeholder="Frag irgendwas …" autocomplete="off"></textarea>
         <div class="composer-row">
           <div class="c-left">
+            <button class="c-btn nur-schmal" type="button" id="plusBtn" aria-label="Foto, Datei, Web, Bild oder Skill" aria-haspopup="menu"><i data-i="plus"></i></button>
             <button class="c-btn" type="button" id="attachBtn" title="Dateien anhängen: Bilder, PDFs, Audio, Video, Dokumente" aria-label="Dateien anhängen"><i data-i="clip"></i></button>
             <button class="c-btn" type="button" id="skillBtn" title="Skills und Werkzeuge (oder / tippen)"><i data-i="spark"></i><span>Skills</span></button>
             <button class="c-btn kurz" type="button" id="webBtn" title="Zuerst im Web suchen, die Antwort nennt ihre Quellen" aria-pressed="false" aria-label="Im Web suchen"><i data-i="globe"></i><span>Web</span></button>
@@ -1326,7 +1502,7 @@ html:not(.mit-gl) #sprech { background: linear-gradient(180deg, #132a57, #0b1730
 
 <dialog id="settings" aria-labelledby="zTitel">
   <div class="dlg-head"><h2 id="zTitel">KI-Zentrale</h2>
-    <div class="seg z-tabs" id="zTabs" role="tablist" aria-label="Bereich"><span class="seg-ind"></span><button type="button" role="tab" id="zTabKis" data-ztab="kis" class="on" aria-selected="true" aria-controls="zKis">KIs</button><button type="button" role="tab" id="zTabNutzung" data-ztab="nutzung" aria-selected="false" aria-controls="zNutzung" tabindex="-1">Nutzung</button></div>
+    <div class="seg z-tabs" id="zTabs" role="tablist" aria-label="Bereich"><span class="seg-ind"></span><button type="button" role="tab" id="zTabKis" data-ztab="kis" class="on" aria-selected="true" aria-controls="zKis">KIs</button><button type="button" role="tab" id="zTabNutzung" data-ztab="nutzung" aria-selected="false" aria-controls="zNutzung" tabindex="-1">Nutzung</button><button type="button" role="tab" id="zTabHandy" data-ztab="handy" aria-selected="false" aria-controls="zHandy" tabindex="-1">Handy</button></div>
     <button class="icon-btn" id="dlgX" aria-label="Schließen"><i data-i="x"></i></button></div>
   <div class="dlg-body">
     <section class="z-seite" data-seite="kis" id="zKis" role="tabpanel" aria-labelledby="zTabKis">
@@ -1340,7 +1516,8 @@ html:not(.mit-gl) #sprech { background: linear-gradient(180deg, #132a57, #0b1730
             <div class="how-step"><span class="lvl l2">Mittel</span><p>Erklärungen, Texte, kleiner Code</p><em>beste Gratis-KI</em></div>
             <div class="how-step"><span class="lvl l3">Schwer</span><p>Großer Code, Analysen, lange Texte</p><em>dein Abo</em></div>
           </div>
-          <p class="dlg-sub">Bilder malt ChatGPT, und Aktuelles sucht KI‑Hub gratis über Groq im Web. Links wählst du eine KI aus und stellst ein, welches Modell sie nimmt, wie gründlich sie denkt und wie oft sie drankommt. Deine Zugänge bleiben auf diesem PC.</p>
+          <p class="dlg-sub">Bilder malt ChatGPT, und Aktuelles sucht KI‑Hub gratis über Groq im Web. <span class="nur-breit">Links</span><span class="nur-schmal">Oben</span> wählst du eine KI aus und stellst ein, welches Modell sie nimmt, wie gründlich sie denkt und wie oft sie drankommt. Deine Zugänge bleiben auf <span class="nur-pc">diesem</span><span class="nur-handy">deinem</span> PC.</p>
+          <div id="vertrautBox" hidden></div>
         </div>
         <div id="provList"></div>
       </div>
@@ -1349,17 +1526,19 @@ html:not(.mit-gl) #sprech { background: linear-gradient(180deg, #132a57, #0b1730
       <div class="n-kopf"><div class="seg n-bereich" id="nBereich" role="radiogroup" aria-label="Zeitraum"><span class="seg-ind"></span><button type="button" role="radio" data-bereich="heute">Heute</button><button type="button" role="radio" data-bereich="7">7 Tage</button><button type="button" role="radio" data-bereich="30">30 Tage</button><button type="button" role="radio" data-bereich="alle">Gesamt</button></div><button type="button" class="link" id="nAnsicht">Als Tabelle</button></div>
       <div id="nutzungInhalt"></div>
     </section>
+    <section class="z-seite" data-seite="handy" id="zHandy" role="tabpanel" aria-labelledby="zTabHandy" hidden></section>
   </div>
   <div class="dlg-foot"><button class="btn soft" id="dlgCancel">Abbrechen</button><button class="btn primary" id="dlgSave">Speichern</button></div>
   <div class="n-tip" id="nTip" role="tooltip"></div>
   <div id="mPop" popover></div>
 </dialog>
 <dialog id="suche" aria-label="Suchen">
-  <div class="such-kopf"><i data-i="search"></i><input id="suchFeld" placeholder="Chats, Nachrichten und Artefakte durchsuchen …" autocomplete="off" spellcheck="false" aria-label="Suchen" aria-controls="suchListe"><kbd>Esc</kbd></div>
+  <div class="such-kopf"><i data-i="search"></i><input id="suchFeld" placeholder="Chats, Nachrichten und Artefakte durchsuchen …" autocomplete="off" spellcheck="false" aria-label="Suchen" aria-controls="suchListe" enterkeyhint="search"><kbd>Esc</kbd><button class="icon-btn nur-schmal" type="button" id="suchZu" aria-label="Schließen"><i data-i="x"></i></button></div>
   <div class="such-liste" id="suchListe" role="listbox" aria-label="Ergebnisse"></div>
   <div class="such-fuss"><span><kbd>↑</kbd><kbd>↓</kbd> auswählen</span><span><kbd>Enter</kbd> öffnen</span><span>Tipp: Tippe „Winter“ oder „Abend“, dann ändert sich die Welt.</span></div>
 </dialog>
 <div class="ki-menu" id="kiMenu" popover></div>
+<div id="blatt" popover><div class="blatt" id="blattIn" role="menu"></div></div>
 <dialog id="schau" aria-label="Bild ansehen">
   <button class="schau-x" type="button" title="Schließen (Esc)" aria-label="Schließen"><i data-i="x"></i></button>
   <button class="schau-n" type="button" data-n="-1" title="Voriges Bild" aria-label="Voriges Bild"><i data-i="left"></i></button>
@@ -1368,8 +1547,9 @@ html:not(.mit-gl) #sprech { background: linear-gradient(180deg, #132a57, #0b1730
   <div class="schau-f"><div class="schau-t"><b></b><small></small></div><div class="schau-a">
     <button class="btn soft sm" type="button" data-ba="aendern"><i data-i="pen"></i>Ändern lassen</button>
     <button class="btn soft sm" type="button" data-ba="copy"><i data-i="copy"></i>Kopieren</button>
-    <button class="btn soft sm" type="button" data-ba="open"><i data-i="ext"></i>Öffnen</button>
-    <button class="btn soft sm" type="button" data-ba="ordner"><i data-i="folder"></i>Im Ordner</button></div></div>
+    <button class="btn soft sm nur-pc" type="button" data-ba="open"><i data-i="ext"></i>Öffnen</button>
+    <button class="btn soft sm nur-pc" type="button" data-ba="ordner"><i data-i="folder"></i>Im Ordner</button>
+    <button class="btn soft sm nur-handy" type="button" data-ba="teilen"><i data-i="teilen"></i>Sichern</button></div></div>
 </dialog>
 <dialog id="sprech" aria-label="Mit den KIs sprechen">
   <div class="sp-kopf"><span class="sp-ki" id="spKi"></span><button class="icon-btn" type="button" id="spX" title="Beenden (Esc)" aria-label="Beenden"><i data-i="x"></i></button></div>
@@ -1379,7 +1559,7 @@ html:not(.mit-gl) #sprech { background: linear-gradient(180deg, #132a57, #0b1730
     <div class="sp-text"></div>
   </div>
   <div class="sp-fuss"><button class="btn soft" type="button" id="spPause"></button><button class="btn soft danger" type="button" id="spEnde"><i data-i="x"></i>Beenden</button></div>
-  <div class="sp-tipp">Alles, was ihr sagt, steht danach auch im Chat. Die Spracherkennung macht Microsoft Edge online.</div>
+  <div class="sp-tipp">Alles, was ihr sagt, steht danach auch im Chat. Die Spracherkennung läuft online<span class="nur-pc"> bei Microsoft Edge</span>.</div>
 </dialog>
 
 <script>
@@ -1387,6 +1567,11 @@ const I = {
   menue: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
   berg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="9.4" r="3"/><path d="M12 2.6v1.3M6 5l1 1M18 5l-1 1M3.8 10.6h1.3M18.9 10.6h1.3M2 20.5l6-6.3 3.8 4 3-3.2 7.2 5.5"/></svg>',
   zeit: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>',
+  neu: '<svg viewBox="0 0 24 24"><path d="M12 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h10a2.5 2.5 0 0 0 2.5-2.5v-5"/><path d="M18.2 3.9a1.7 1.7 0 0 1 2.4 2.4L13 13.9l-3.2.8.8-3.2z"/></svg>',
+  mehr: '<svg viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/></svg>',
+  teilen: '<svg viewBox="0 0 24 24"><path d="M12 15V3.8M8 7.6l4-4 4 4"/><path d="M7.5 10.5H7a2.5 2.5 0 0 0-2.5 2.5v5A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5v-5a2.5 2.5 0 0 0-2.5-2.5h-.5"/></svg>',
+  kamera: '<svg viewBox="0 0 24 24"><path d="M8.2 6.5 9.6 4.4h4.8l1.4 2.1H18A2.5 2.5 0 0 1 20.5 9v8a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17V9A2.5 2.5 0 0 1 6 6.5z"/><circle cx="12" cy="13" r="3.6"/></svg>',
+  handy: '<svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.6 18.3h2.8"/></svg>',
   aufgang: '<svg viewBox="0 0 24 24"><path d="M12 9V3M9.4 5.4 12 2.8l2.6 2.6M2.5 19.5h19M6.5 15.5a5.5 5.5 0 0 1 11 0M3.8 10.2l1.4 1.2M20.2 10.2l-1.4 1.2"/></svg>',
   untergang: '<svg viewBox="0 0 24 24"><path d="M12 3v6M9.4 6.6 12 9.2l2.6-2.6M2.5 19.5h19M6.5 15.5a5.5 5.5 0 0 1 11 0M3.8 10.2l1.4 1.2M20.2 10.2l-1.4 1.2"/></svg>',
   sonne: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg>',
@@ -1463,7 +1648,7 @@ const setOrb = (el, id) => { el.style.setProperty('--c1', wfarbe(id)); el.classL
 const tagCls = t => ({ Abo: 'abo', Lokal: 'lokal', Empfohlen: 'rec' }[t] || '');
 
 const S = { providers: [], chats: [], memories: [], chatId: null, wahl: localStorage.getItem('wahl') || 'auto',
-  busy: false, ctrl: null, seenChats: null, seenMems: null, stick: true, rmKeys: new Set(),
+  busy: false, ctrl: null, laeufe: [], frisch: new Set(), meinLauf: null, letzte: null, seenChats: null, seenMems: null, stick: true, rmKeys: new Set(),
   anh: [], skill: null, skills: null, dateien: new Map(), modus: null, format: '', ideen: null, rat: [],
   ratWahl: (() => { try { return JSON.parse(localStorage.getItem('ratWahl')) || []; } catch { return []; } })() };
 
@@ -1993,15 +2178,22 @@ void main(){
     s.weg = () => [s.haupt, s.spiegel, s.scharf, ...s.klein, ...s.gross].forEach(f => f?.weg());
     return s;
   }
+  let breitAlt = 0, hochAlt = 0;
+  function bildHoehe() {  // am Handy macht die Tastatur die Seite kleiner, die Welt dahinter bleibt stehen
+    if (!TOUCH) return innerHeight;
+    if (innerWidth !== breitAlt) { breitAlt = innerWidth; hochAlt = 0; }
+    return hochAlt = Math.max(hochAlt, innerHeight);
+  }
   function groesse() {
-    const dpr = Math.min(devicePixelRatio || 1, 2) * skala, b = Math.max(320, Math.round(innerWidth * dpr)), h = Math.max(200, Math.round(innerHeight * dpr));
+    const dpr = Math.min(devicePixelRatio || 1, TOUCH ? 1.3 : 2) * skala, b = Math.max(320, Math.round(innerWidth * dpr)), h = Math.max(200, Math.round(bildHoehe() * dpr));
+    if (TOUCH) { canvas.style.height = bildHoehe() + 'px'; st.neu = true; }
     if (T.voll && T.voll.b === b && T.voll.h === h) return;
     T.voll?.weg(); T.halb?.weg(); canvas.width = b; canvas.height = h;
     T.voll = satz(b, h, skala, skala > .7 ? T.proben : 0);
     T.halb = satz(b >> 1, h >> 1, skala / 2, 0);  // reicht hinter dem Chat, wo alles unscharf ist, und kostet nur ein Viertel
   }
   function matrizen() {
-    const [x, y, z, dreh, neig, fov, hoch] = st.kam.map(f => f.x), asp = innerWidth / innerHeight, t = Math.tan(fov * GRAD / 2), vx = st.mitte.x, vy = hoch;
+    const [x, y, z, dreh, neig, fov, hoch] = st.kam.map(f => f.x), asp = innerWidth / bildHoehe(), t = Math.tan(fov * GRAD / 2), vx = st.mitte.x, vy = hoch;
     const mx = still ? 0 : st.maus[0].x, my = still ? 0 : st.maus[1].x, p = [x + mx * .9, y + my * .35, z], a = (dreh - mx * .5) * GRAD, n = neig * GRAD;
     const r = [Math.cos(a), 0, Math.sin(a)], u = [-Math.sin(a) * Math.sin(n), Math.cos(n), Math.cos(a) * Math.sin(n)], v = [Math.sin(a) * Math.cos(n), Math.sin(n), -Math.cos(a) * Math.cos(n)];
     const sk = (q, w) => q[0] * w[0] + q[1] * w[1] + q[2] * w[2], V = new Float32Array([r[0], u[0], -v[0], 0, r[1], u[1], -v[1], 0, r[2], u[2], -v[2], 0, -sk(r, p), -sk(u, p), sk(v, p), 1]);
@@ -2029,7 +2221,7 @@ void main(){
   }
   const polar = () => (st.szene === 'sprechen' ? .1 + st.reiz * .5 : jahrDa === 'winter' && st.szene === 'start' ? .3 : 0) * klemm((L.st - .75) * 4) + st.e * (.5 + .35 * Math.min(1, st.puls)) * (.35 + .65 * Math.max(L.st, .3));
   function malen() {
-    st.bilder = (st.bilder || 0) + 1;
+    st.bilder = (st.bilder || 0) + 1; st.neu = false;
     const M = matrizen(), H = { uH1: L.h1, uH2: L.h2, uH3: L.h3, uBand: L.band, uBandS: L.bs, uSonne: L.sicht, uSonneF: L.sonne };
     schatten();
     const weicheWelt = st.kam[7].x > .985, S = weicheWelt ? T.halb : T.voll;
@@ -2097,6 +2289,10 @@ void main(){
     L = licht(vonPhase(st.tag)); document.documentElement.dataset.licht = L.nacht ? 'nacht' : L.st > .1 ? 'daemmerung' : 'tag';
   }
   function taktJetzt() {  // so viele Bilder wie nötig, so wenige wie möglich
+    if (TOUCH) {  // schont den Akku: 30 Bilder pro Sekunde, und hinter dem ruhigen Chat steht die Welt
+      if (st.szene !== 'chat' && st.szene !== 'bib') return st.reise ? 0 : performance.now() - st.wach > 20000 ? 66 : 33;
+      return st.neu || st.reise || st.kam[7].x < .97 || szeneFinden() !== st.szene ? 0 : st.e > .05 || st.puls > .05 ? 40 : 1e9;
+    }
     if (!document.hasFocus()) return 100;
     if (st.reise) return 0;
     if (st.szene !== 'chat' && st.szene !== 'bib') return performance.now() - st.wach > 25000 || st.akku || stufe > 2 ? 33 : 0;
@@ -2113,7 +2309,7 @@ void main(){
   const STUFEN = [1, .75, .5, .5];  // Schärfe; auf der letzten Stufe zusätzlich nur 30 Bilder pro Sekunde
   let stufe = 0, rund = 0, warte = 12, probe = -1e9;
   function guete(now, iv, takt) {
-    if (iv > 250 || st.szene === 'chat' || st.szene === 'bib' || !document.hasFocus()) return;
+    if (iv > 250 || st.szene === 'chat' || st.szene === 'bib' || !TOUCH && !document.hasFocus()) return;
     if (iv > Math.max(27, takt * 1.4)) { langsam++; rund = Math.max(0, rund - 3); } else { langsam = Math.max(0, langsam - .34); rund += iv / 1000; }
     if (langsam > 40 && stufe < 3) { if (now - probe < 15000) warte = Math.min(240, warte * 2); stufe++; }
     else if (rund > warte && stufe && now - st.wach > 1500) { probe = now; stufe--; }
@@ -2132,7 +2328,7 @@ void main(){
 
       gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false });
       if (!gl) return;
-      T.format = gl.getExtension('EXT_color_buffer_float') ? gl.R11F_G11F_B10F : gl.RGBA8; T.proben = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+      T.format = gl.getExtension('EXT_color_buffer_float') ? gl.R11F_G11F_B10F : gl.RGBA8; T.proben = Math.min(TOUCH ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES));
       for (const [n, v, f] of [['himmel', VS_VOLL, FS_HIMMEL], ['welt', VS_WELT, FS_WELT], ['tiefe', VS_WELT, FS_TIEFE], ['wasser', VS_WASSER, FS_WASSER], ['flocke', VS_FLOCKE, FS_FLOCKE], ['rauch', VS_RAUCH, FS_RAUCH],
         ['kleiner', VS_VOLL, FS_KLEINER], ['groesser', VS_VOLL, FS_GROESSER], ['ende', VS_VOLL, FS_ENDE]]) PR[n] = programm(v, f);
       T.leer = gl.createVertexArray();
@@ -2204,7 +2400,7 @@ const Intro = (() => {
   return {
     start() {
       if (!document.documentElement.classList.contains('mit-intro')) return el.remove();
-      try { sessionStorage.setItem('kiIntro', '1'); } catch {}
+      try { (HANDY ? localStorage : sessionStorage).setItem('kiIntro', '1'); } catch {}
       if (!Kino.auftakt()) return ende();  // ohne 3D-Welt gleich zur App
       requestAnimationFrame(() => el.classList.add('laeuft'));
       timer = setTimeout(ende, 3900);
@@ -2219,17 +2415,168 @@ const SRC = { 'Claude Code': 'claude', Codex: 'chatgpt', Du: 'du' };
 const sourceId = name => SRC[name] || S.providers.find(p => p.name === name)?.id || 'du';
 
 /* Läuft der Server nicht mehr, meldet der Browser nur „Failed to fetch“ */
-const klartext = e => /^(failed to fetch|network ?error|load failed)$/i.test(e.message) ? 'Die Verbindung zu KI-Hub ist weg. Schließ das Fenster und starte KI-Hub neu.' : e.message;
+/* ---------- Verbindung: Antworten entstehen auf dem PC und laufen dort zu Ende, egal ob diese Seite gerade zuhört ---------- */
+const HANDY = document.documentElement.dataset.handy === '1', VERSION = document.documentElement.dataset.version || '';
+const ALS_APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;  // vom Startbildschirm geöffnet
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+const SCHMAL = matchMedia('(max-width: 720px), (pointer: coarse) and (max-height: 500px)');  // die Ansicht fürs Handy, auch in einem schmalen Fenster
+const tippbereit = () => { if (!TOUCH) $('#input').focus(); };  // am Handy klappt sonst jedes Mal die Tastatur auf
+const Netz = {
+  fehlt: false, t: 0,
+  weg() {  // erst nach einem Moment melden, kurze Lücken merkt so niemand
+    if (Netz.fehlt) return;
+    Netz.fehlt = true;
+    Netz.t = setTimeout(() => $('#netz').classList.add('da'), 1600);
+  },
+  da() { if (Netz.fehlt) { Netz.fehlt = false; clearTimeout(Netz.t); $('#netz').classList.remove('da'); } },
+  warte: ms => new Promise(r => {  // kurz warten, oder bis das Handy aufwacht oder wieder Netz hat
+    const los = () => { clearTimeout(t); removeEventListener('online', los); document.removeEventListener('visibilitychange', sicht); r(); };
+    const sicht = () => { if (!document.hidden) los(); }, t = document.hidden ? 0 : setTimeout(los, ms);
+    addEventListener('online', los); document.addEventListener('visibilitychange', sicht);
+  }),
+};
+const neueNummer = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+/* Liest die Ereignisse einer Antwort. Reißt die Verbindung ab (Handy gesperrt, Funkloch, PC kurz weg), geht es genau an der
+   Stelle weiter, bis zu der alles angekommen ist. „nachricht“ wird dabei höchstens einmal zur Antwort, auch wenn sie zweimal losging. */
+async function mitlesen(ctrl, nachricht, handle) {
+  let n = 0, versuch = 0;
+  for (;;) {
+    if (ctrl.signal.aborted) throw new DOMException('', 'AbortError');
+    const einmal = new AbortController(), weg = () => einmal.abort();
+    let zuletzt = Date.now(), ende = false;
+    const wache = setInterval(() => { if (!document.hidden && Date.now() - zuletzt > 15000) weg(); }, 2500);  // der PC meldet sich alle 4 s
+    const wach = () => { if (!document.hidden && Date.now() - zuletzt > 6000) weg(); };  // nach dem Entsperren sofort neu verbinden
+    ctrl.signal.addEventListener('abort', weg); document.addEventListener('visibilitychange', wach);
+    try {
+      const res = await fetch(nachricht && !n ? '/api/send' : `/api/lauf/${ctrl.lauf}?ab=${n}`, { signal: einmal.signal,
+        ...(nachricht && !n ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: nachricht } : {}) });
+      if (res.status === 401) return location.reload();
+      if (!res.ok && res.status !== 502) throw Object.assign(new Error((await res.json().catch(() => ({}))).error || `Fehler ${res.status}`), { klar: true, vorbei: res.status === 404 });
+      const reader = res.body.getReader(), dec = new TextDecoder(), stand = +res.headers.get('X-Stand') || 0;
+      let buf = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        zuletzt = Date.now(); versuch = 0; Netz.da();
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          const ev = line && JSON.parse(line);
+          if (!ev || ev.type === 'puls') continue;
+          ctrl.alt = n < stand;  // das ist schon länger her: nachholen, ohne es nochmal zu melden
+          n++; handle(ev);
+          if (['done', 'error', 'gestoppt'].includes(ev.type)) ende = true;
+        }
+      }
+      if (ende) return;
+    } catch (e) {
+      if (ctrl.weg && nachricht && !n) fetch('/api/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: nachricht, keepalive: nachricht.length < 60000 }).then(r => r.body.cancel()).catch(() => {});  // schnell weitergetippt: sie soll trotzdem ankommen
+      if (ctrl.signal.aborted || e.klar) throw e;
+    } finally { clearInterval(wache); ctrl.signal.removeEventListener('abort', weg); document.removeEventListener('visibilitychange', wach); }
+    Netz.weg();
+    await Netz.warte(Math.min(6000, 350 * 2 ** versuch++));
+  }
+}
+function stoppen() {  // nur das beendet eine Antwort auch auf dem PC
+  const c = S.ctrl;
+  if (!c) return;
+  S.stoppt = (async () => {
+    for (let i = 0; i < 60; i++) {
+      try { return await api(`/api/lauf/${c.lauf}/stopp`, { method: 'POST', body: '{}' }); } catch { await Netz.warte(1500); }
+    }
+  })();
+  c.abort();
+}
+function abhaengen() { if (S.ctrl) { S.ctrl.weg = true; S.ctrl.abort(); } }  // zu einem anderen Chat: die Antwort läuft im Hintergrund weiter
+
+/* Neuigkeiten: Diese Anfrage bleibt offen, bis sich auf dem PC etwas tut. So sieht der PC sofort, was am Handy passiert, und umgekehrt. */
+const Neues = {
+  seit: '', nr: null, laeufe: [], frage: null, ab: 0,
+  async lauf() {
+    document.addEventListener('visibilitychange', () => {  // nach dem Entsperren ist die alte Anfrage meist tot
+      if (document.hidden) return;
+      Merken.wach = Date.now();
+      if (Date.now() - Neues.ab > 3000) Neues.frage?.abort();
+    });
+    for (let fehler = 0; ;) {
+      if (document.hidden) await Netz.warte();
+      const c = Neues.frage = new AbortController(), t = setTimeout(() => c.abort(), 34000);
+      Neues.ab = Date.now();
+      try {
+        const n = await api(`/api/neues?seit=${Neues.seit}${HANDY ? '&v=' + VERSION + (ALS_APP ? '&app=1' : '') : ''}`, { signal: c.signal });
+        fehler = 0; Neues.seit = n.nr; Netz.da(); Neues.zeigen(n);
+      } catch (e) {
+        Neues.seit = '';
+        if (c.signal.aborted) continue;
+        if (++fehler > 1 && !document.hidden) Netz.weg();
+        await Netz.warte(Math.min(6000, 500 * 2 ** fehler));
+      } finally { clearTimeout(t); }
+    }
+  },
+  zeigen(n) {
+    const vorher = Neues.laeufe, hier = n.laeufe.find(l => l.chat_id && l.chat_id === S.chatId);
+    S.laeufe = Neues.laeufe = n.laeufe; S.hintergrund = n.hintergrund;
+    for (const l of vorher) if (l.chat_id && l.chat_id !== S.chatId && !n.laeufe.some(x => x.id === l.id)) S.frisch.add(l.chat_id);
+    for (const l of n.laeufe) if (l.frage && l.chat_id !== S.chatId && !vorher.find(x => x.id === l.id)?.frage) {
+      toast('Eine Antwort wartet auf dein Okay', 'warn', `Im Chat „${S.chats.find(c => c.id === l.chat_id)?.title || 'Neuer Chat'}“`);
+    }
+    laeufeZeigen();
+    if (hier && !S.busy && hier.id !== S.meinLauf && !document.querySelector('.u-edit')) openChat(S.chatId, { force: true, still: true });  // ein anderes Gerät hat hier gefragt
+    if (Neues.nr !== null && Neues.nr !== n.nr) Neues.laden();
+    Neues.nr = n.nr;
+    if (VERSION && n.version && n.version !== VERSION) Neues.version = n.version;
+    Neues.auffrischen();
+  },
+  laden() { if (!S.busy && !$('#settings').open) load().catch(() => {}); else S.nachladen = true; },
+  /* Eine neue Version von KI-Hub: Die Seite lädt sich selbst neu, sobald sie dabei niemanden stört, und steht danach wieder genau hier */
+  auffrischen() {
+    if (!Neues.version || S.busy || S.anh.length || S.skill || S.modus || document.querySelector('dialog[open], .umbenennen, .u-edit')) return;
+    if (Date.now() - Merken.getippt < 6000 || VL.msg || Diktat.an) return;
+    if ((Panel.offen() || bibOffen()) && Date.now() - Merken.wach > 4000) return;  // was offen daneben liegt, bleibt liegen, bis du kurz weg warst
+    if (sessionStorage.getItem('versuchtNeu') === Neues.version) return;  // nie im Kreis
+    sessionStorage.setItem('versuchtNeu', Neues.version);
+    Merken.neu = true;  // beim Verlassen merkt sich die Seite, wo du warst
+    location.reload();
+  },
+};
+setInterval(() => { if (S.nachladen) Neues.laden(); Neues.auffrischen(); }, 3000);
+/* Der offene Chat und was schon getippt ist: für Updates, und falls das Handy die App zwischendurch beendet */
+const Merken = {
+  getippt: 0, wach: 0, neu: false,
+  sichern() { try { localStorage.setItem('zuletzt', JSON.stringify({ chat: S.chatId, text: $('#input').value, zeit: Date.now(), neu: Merken.neu })); } catch {} },
+  holen() {
+    let z = null;
+    try { z = JSON.parse(localStorage.getItem('zuletzt')); localStorage.removeItem('zuletzt'); } catch {}
+    return z && (z.neu ? Date.now() - z.zeit < 60000 : HANDY ? Date.now() - z.zeit < 1800000 : S.laeufe?.some(l => l.chat_id === z.chat)) ? z : null;
+  },
+};
+addEventListener('pagehide', () => Merken.sichern());
+document.addEventListener('visibilitychange', () => { if (document.hidden && HANDY) Merken.sichern(); });
+function laeufeZeigen() {  // in der Chatliste: hier entsteht gerade etwas, hier wartet eine Frage, hier ist etwas fertig geworden
+  S.frisch.delete(S.chatId);
+  document.querySelectorAll('#chatItems .chat').forEach(z => {
+    const l = (S.laeufe || []).find(x => x.chat_id === +z.dataset.id);
+    z.classList.toggle('laeuft', !!l && !l.frage); z.classList.toggle('fragt', !!l?.frage); z.classList.toggle('frisch', !l && S.frisch.has(+z.dataset.id));
+  });
+}
+const klartext = e => /^(failed to fetch|network ?error|load failed)$/i.test(e.message) ? 'Die Verbindung zu KI-Hub ist weg.' : e.message;
 async function api(path, opts = {}) {
   const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts }).catch(e => { throw e.name === 'AbortError' ? e : new Error(klartext(e)); });
   const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && HANDY) { location.reload(); return new Promise(() => {}); }  // am PC entfernt
   if (!r.ok) throw new Error(j.error || `Fehler ${r.status}`);
   return j;
 }
 
 async function load() {
-  Object.assign(S, await api('/api/state'));
-  renderSide(); renderMems(); renderPicker(); renderReady();
+  Object.assign(S, await api('/api/state'), { nachladen: false });
+  renderSide(); renderMems(); renderPicker(); renderReady(); handyKnopf();
+  const hier = S.chats.find(c => c.id === S.chatId);
+  if (!hier || S.busy) return;
+  if (S.laeufe.some(l => l.id === S.meinLauf)) { S.letzte = null; return; }  // eben gestoppt, der PC speichert noch
+  if (S.letzte != null && hier.letzte !== S.letzte && !document.querySelector('.u-edit')) openChat(hier.id, { force: true, still: true });  // auf dem anderen Gerät kam etwas dazu
+  S.letzte = hier.letzte;
 }
 
 /* ---------- Markdown ---------- */
@@ -2388,13 +2735,14 @@ function renderSide() {
       if (g !== last) { html += `<div class="group">${c.angeheftet ? I.pin : ''}${g}</div>`; last = g; }
       const cls = first ? 'intro' : seen.has(c.id) ? '' : 'enter';
       html += `<div class="chat ${c.id === S.chatId ? 'active' : ''} ${cls}" data-key="${c.id}" data-id="${c.id}" style="--i:${i}">
-        <button class="t" type="button">${esc(c.title)}</button><span class="c-acts"><button class="c-act" type="button" data-pin="${c.id}" title="${c.angeheftet ? 'Nicht mehr anheften' : 'Oben anheften'}" aria-label="${c.angeheftet ? 'Lösen' : 'Anheften'}">${c.angeheftet ? I.unpin : I.pin}</button><button class="c-act" type="button" data-ren="${c.id}" title="Umbenennen" aria-label="Umbenennen">${I.pen}</button><button class="del" type="button" data-del="${c.id}" title="Chat löschen">${I.trash}</button></span></div>`;
+        <button class="t" type="button">${esc(c.title)}</button><button class="c-mehr" type="button" data-mehr="${c.id}" aria-label="Mehr zu diesem Chat" aria-haspopup="menu">${I.mehr}</button><span class="c-acts"><button class="c-act" type="button" data-pin="${c.id}" title="${c.angeheftet ? 'Nicht mehr anheften' : 'Oben anheften'}" aria-label="${c.angeheftet ? 'Lösen' : 'Anheften'}">${c.angeheftet ? I.unpin : I.pin}</button><button class="c-act" type="button" data-ren="${c.id}" title="Umbenennen" aria-label="Umbenennen">${I.pen}</button><button class="del" type="button" data-del="${c.id}" title="Chat löschen">${I.trash}</button></span></div>`;
     });
-    $('#chatItems').innerHTML = html || '<div class="side-empty">Noch keine Chats. Schreib einfach los.</div>';
+    const box = $('#chatItems'), neu = html || '<div class="side-empty">Noch keine Chats. Schreib einfach los.</div>', kern = neu.replace(/ (?:intro|enter)"/g, ' "');
+    if (box._html !== kern || first) { box.innerHTML = neu; box._html = kern; }  // Gleiches bleibt stehen, sonst ginge ein Tipp verloren, der gerade darauf landet
   });
   if (dran) $(`#chatItems .chat[data-id="${dran.closest('.chat').dataset.id}"] ${['pin', 'ren', 'del'].map(k => k in dran.dataset ? `[data-${k}]` : '').join('') || '.t'}`)?.focus({ preventScroll: true });
   S.seenChats = new Set(S.chats.map(c => c.id));
-  moveIndicator();
+  moveIndicator(); laeufeZeigen();
 }
 function benannt(id, titel) {  // ein neuer Chat bekommt einen besseren Namen, sobald eine Gratis-KI ihn gelesen hat
   const c = S.chats.find(x => x.id === id);
@@ -2452,7 +2800,7 @@ function updatePick() {
 const closePicker = zurueck => {  // danach steht der Cursor wieder im Eingabefeld, nach Escape auf dem Knopf
   const drin = $('#picker').classList.contains('open') && $('#picker').contains(document.activeElement);
   $('#picker').classList.remove('open');
-  if (drin) (zurueck === true ? $('#pickBtn') : inp).focus({ preventScroll: true });
+  if (drin && !TOUCH) (zurueck === true ? $('#pickBtn') : inp).focus({ preventScroll: true });
 };
 
 /* ---------- Aussehen: Tageszeit und Jahreszeit der Welt ---------- */
@@ -2477,7 +2825,7 @@ function weltSetzen(art, wert) {
 /* ---------- Gedächtnis ---------- */
 function renderMems(fresh = new Set()) {
   const first = S.seenMems === null;
-  $('#memCount').textContent = S.memories.length;
+  document.querySelectorAll('.mem-zahl').forEach(b => { b.textContent = S.memories.length; });
   $('#memList').innerHTML = S.memories.length ? [...S.memories].reverse().map((m, i) => `
     <div class="mem-card ${fresh.has(m.id) ? 'fresh' : first ? 'intro' : ''}" style="--i:${i}">${esc(m.text)}
       <small>${orb(sourceId(m.source), 'xs')}${esc(m.source || 'Unbekannt')} · ${ago(m.created)}</small>
@@ -2556,7 +2904,7 @@ async function startSync(manual = false) {
 function setMem(open) {
   $('#app').classList.toggle('mem-closed', !open);
   $('#memToggle').classList.toggle('on', open);
-  localStorage.setItem('gedaechtnisAuf', open ? '1' : '0');
+  if (!SCHMAL.matches) localStorage.setItem('gedaechtnisAuf', open ? '1' : '0');
 }
 
 /* ---------- Hinweise ---------- */
@@ -2601,35 +2949,39 @@ function welcome() {
 }
 function newChat() {
   bibZu();
-  if (S.busy) S.ctrl?.abort();
+  abhaengen();
   vorleseStopp(); trefferWeg();
-  S.chatId = null;
+  S.chatId = S.letzte = null;
   Panel.schliessen();
   const da = swapThread(() => { $('#thread').replaceChildren(welcome()); sc.scrollTop = 0; }, false);
   renderSide();
-  $('#input').focus();
+  tippbereit();
   return da;
 }
-async function openChat(id, opt = {}) {
-  bibZu();
-  if (id === S.chatId && !S.busy && !opt.force) { if (opt.suche) trefferZeigen(opt.suche); return; }
-  if (S.busy) S.ctrl?.abort();
-  vorleseStopp(); trefferWeg();
+async function openChat(id, opt = {}) {  // still: derselbe Chat, nur auf den neuesten Stand gebracht
+  if (!opt.still) bibZu();
+  if (id === S.chatId && !opt.force) { if (opt.suche) trefferZeigen(opt.suche); return; }
+  abhaengen();
+  if (!opt.still) { vorleseStopp(); trefferWeg(); }
   S.chatId = id; renderSide();
-  Panel.schliessen();
-  const msgs = await api('/api/chat/' + id);
-  await swapThread(() => {
+  if (!opt.still) Panel.schliessen();
+  const { nachrichten: msgs, lauf } = await api(`/api/chat/${id}?lauf`), unten = S.stick;
+  if (S.chatId !== id || S.busy) return;  // inzwischen woanders
+  const zeichnen = () => {
     $('#thread').replaceChildren();
     let n = 0;
     msgs.forEach((m, i) => {
-      const anim = i >= msgs.length - 6;
+      const anim = !opt.still && i >= msgs.length - 6;
       const el = m.role === 'user' ? addUser(m.content, anim, m.dateien || [])
         : addAI({ provider: m.provider, text: m.content, meta: m.meta, anim, dateien: m.dateien || [] });
       if (m.id) el.dataset.mid = m.id;  // für „Im Chat zeigen“ aus der Bibliothek
       if (anim) el.style.setProperty('--md', n++ * 55 + 'ms');
     });
-  });
-  if (opt.suche) trefferZeigen(opt.suche); else toBottom();
+  };
+  S.letzte = msgs.at(-1)?.id ?? null;
+  if (opt.still) zeichnen(); else await swapThread(zeichnen);
+  if (opt.suche) trefferZeigen(opt.suche); else if (!opt.still || unten) toBottom();
+  if (lauf && S.chatId === id && !S.busy) send(msgs.at(-1).content, { lauf, dateien: msgs.at(-1).dateien || [] });  // hier entsteht gerade eine Antwort
 }
 function flug(el, von) {  // die eigene Nachricht fliegt vom Eingabefeld (oder Vorschlag) in den Verlauf
   const ziel = el?.querySelector('.bubble') || el?.querySelector('.u-wrap');
@@ -2658,7 +3010,7 @@ function addAI({ provider = null, text = '', meta = null, anim = true, pending =
   const el = h(`<div class="msg ai ${anim ? 'enter' : ''} ${pending ? 'pending' : ''}">
     <div class="ai-head">${orb('auto')}<span class="ai-name"></span><span class="route"></span></div>
     <div class="md">${pending ? THINKING : ''}</div>
-    <div class="tools"><button class="tool" type="button" data-copymsg title="Kopieren">${I.copy}<span>Kopieren</span></button><button class="tool" type="button" data-vorlesen title="Vorlesen">${I.speaker}<span>Vorlesen</span></button><button class="tool nur-letzte" type="button" data-regen title="Diese Antwort neu schreiben lassen">${I.retry}<span>Neu erzeugen</span></button><button class="tool nur-letzte" type="button" data-andere title="Dieselbe Frage von einer anderen KI beantworten lassen">${I.swap}<span>Andere KI</span></button></div></div>`);
+    <div class="tools"><button class="tool" type="button" data-copymsg title="Kopieren">${I.copy}<span>Kopieren</span></button><button class="tool" type="button" data-vorlesen title="Vorlesen">${I.speaker}<span>Vorlesen</span></button>${HANDY && navigator.share ? `<button class="tool" type="button" data-teilen title="Teilen" aria-label="Teilen">${I.teilen}<span>Teilen</span></button>` : ""}<button class="tool nur-letzte" type="button" data-regen title="Diese Antwort neu schreiben lassen">${I.retry}<span>Neu erzeugen</span></button><button class="tool nur-letzte" type="button" data-andere title="Dieselbe Frage von einer anderen KI beantworten lassen">${I.swap}<span>Andere KI</span></button></div></div>`);
   el._text = text;
   setOrb(el, 'auto');  // Farben der KI auch für Denk-Strahl, Schreibpunkt und Weg-Chip
   $('#thread').append(el);  // erst einfügen: Artefakt-Versionen zählen die Nachrichten davor
@@ -2778,9 +3130,10 @@ const titelHinweis = () => { document.title = document.querySelector('.ask:not(.
 function frageKarte(ai, f) {
   const el = h(`<div class="ask" data-fid="${esc(f.id)}">
     <div class="ask-head"><span class="a-ic">${I.shield}</span><span class="ask-t">${esc(pname('claude'))} möchte ${esc(f.titel)}</span><span class="a-res"></span></div>
-    <div class="ask-body"><div>${f.beschreibung ? `<p>${esc(f.beschreibung)}</p>` : ''}<pre></pre>
+    <div class="ask-body"><div>${f.beschreibung ? `<p>${esc(f.beschreibung)}</p>` : ''}${f.grund ? `<p>${esc(f.grund)} Darum fragt KI‑Hub auch in diesem vertrauten Projekt.</p>` : ''}<pre></pre>
       <div class="row"><button class="btn primary sm" type="button" data-antwort="ja">${I.check}Erlauben</button>
-        <button class="btn soft sm" type="button" data-antwort="immer">In diesem Chat immer erlauben</button>
+        ${f.einzeln ? '' : '<button class="btn soft sm" type="button" data-antwort="immer">In diesem Chat immer erlauben</button>'}
+        ${f.vertrauen ? '<button class="btn soft sm" type="button" data-antwort="vertrauen">Diesem Projekt vertrauen</button>' : ''}
         <button class="btn soft sm danger" type="button" data-antwort="nein">${I.x}Ablehnen</button></div></div></div></div>`);
   el.querySelector('pre').textContent = f.detail || '';
   el.title = f.detail || '';
@@ -2792,12 +3145,19 @@ function frageKarte(ai, f) {
 function frageErledigt(card, antwort, text) {
   if (!card || card.classList.contains('done')) return;
   card.classList.add('done', antwort === 'nein' ? 'nein' : 'ja');
-  card.querySelector('.a-res').textContent = text || { ja: 'Erlaubt', immer: 'Immer erlaubt', nein: 'Abgelehnt' }[antwort];
+  card.querySelector('.a-res').textContent = text || { ja: 'Erlaubt', immer: 'Immer erlaubt', vertrauen: 'Projekt vertraut', nein: 'Abgelehnt' }[antwort];
   card.querySelector('.a-ic').innerHTML = antwort === 'nein' ? I.x : I.check;
   titelHinweis();
 }
 async function antworten(card, antwort) {
   if (card.classList.contains('done')) return;
+  if (antwort === 'vertrauen' && !card._sicher) {  // erst sagen, was das heißt, dann ein zweiter Klick
+    card._sicher = true;
+    card.querySelector('.row').before(h('<p><b>Befehle in diesem Projekt laufen dann ohne Rückfrage, auch in neuen Chats.</b> Du siehst sie vorher nicht mehr. Erkennt KI‑Hub Löschen, Installieren, Internet oder Pfade außerhalb des Projektordners, fragt es weiter. Jeden gefährlichen Befehl erkennt es aber nicht. Ausschalten kannst du das in der KI‑Zentrale.</p>'));
+    card.querySelector('[data-antwort="vertrauen"]').textContent = 'Ja, Projekt vertrauen';
+    if (S.stick) toBottom();
+    return;
+  }
   frageErledigt(card, antwort);
   try { await api('/api/erlaubnis', { method: 'POST', body: JSON.stringify({ id: card.dataset.fid, antwort }) }); }
   catch (e) { toast('Antwort kam nicht an', 'warn', e.message); }
@@ -2888,29 +3248,30 @@ function showError(ai, msg, text, opt = {}) {
 }
 
 async function send(text, opt = {}) {
-  const { retry = false, dateien = [], skill = null, von = null } = opt;
+  const { retry = false, dateien = [], skill = null, von = null, lauf = null } = opt;  // lauf: eine Antwort, die schon entsteht, hier nur mitlesen
   text = (text || '').trim();
-  if ((!text && !dateien.length) || S.busy) return;
+  if ((!text && !dateien.length && !lauf) || S.busy) return;
   trefferWeg(); vorleseStopp();
   const w = $('.welcome:not(.leave)');
   if (w) {  // Überblendung: die Begrüßung verglüht, während die erste Nachricht schon hineinfliegt
     if (REDUCE) w.remove();
     else { w.style.top = w.offsetTop + 'px'; w.style.height = w.offsetHeight + 'px'; w.classList.add('leave'); setTimeout(() => w.remove(), 520); }
   }
-  const du = retry ? null : addUser(text, true, dateien);
+  const du = retry || lauf ? null : addUser(text, true, dateien);
   const ai = addAI({ pending: true }), typer = typewriter(ai);
   ai._live = true;
-  setBusy(true); S.stick = true; toBottom();
+  setBusy(true); if (!lauf) S.stick = true;
+  if (S.stick) toBottom();
   flug(du, von);
   Kino.denkt();
   const ctrl = S.ctrl = new AbortController(), wahl = opt.wahl || gewaehlt();
-  let fertig = false;
+  S.meinLauf = ctrl.lauf = lauf || neueNummer();
   let neuerChat = false, neueDateien = false;
   const handle = ev => {
     switch (ev.type) {
       case 'chat':
         S.chatId = ev.chat_id; neuerChat = true;
-        S.chats.unshift({ id: ev.chat_id, title: ev.title, updated: Date.now() / 1000 });
+        if (!S.chats.some(c => c.id === ev.chat_id)) S.chats.unshift({ id: ev.chat_id, title: ev.title, updated: Date.now() / 1000 });
         renderSide(); break;
       case 'titel': neuerChat = false; benannt(ev.chat_id, ev.title); break;
       case 'route': {
@@ -2932,7 +3293,7 @@ async function send(text, opt = {}) {
         ratKarte(ai, ev.ki); ratKopf(ai); Kino.farbe(ev.ki); Kino.puls(.4); break;
       case 'rat_schluss':  // kann nochmal kommen, wenn die erste KI beim Zusammenfassen ausfällt
         if (typer.text()) typer.reset();
-        if (!ev.allein && !REDUCE && ai._rat.phase === 'karten')  // die fertigen Antworten fliegen als Licht in die gemeinsame
+        if (!ev.allein && !REDUCE && !ctrl.alt && ai._rat.phase === 'karten')  // die fertigen Antworten fliegen als Licht in die gemeinsame
           ai._rat.box.querySelectorAll('.rat-k.fertig').forEach(k => komet(k, ai.querySelector(':scope > .md'), wfarbe(k.dataset.ki), () => Kino.puls(.3)));
         ratPhase(ai, ev.allein ? 'fertig' : 'schluss', { vorsitz: ev.ki });
         Kino.farbe(ev.ki); break;
@@ -2944,12 +3305,12 @@ async function send(text, opt = {}) {
       case 'dateien': neueDateien = true; dateienZeigen(ai, ev.dateien || []); if (S.stick) toBottom(); break;
       case 'fallback':
         typer.reset(); ai._arts = []; ai._seen = new Set(); setName(ai, ev.to); setRoute(ai, { ...ai._route, warum: ev.warum }); Kino.farbe(ev.to);
-        toast(`${pname(ev.from)} hat nicht geklappt, ${pname(ev.to)} übernimmt`, 'warn', ev.error); break;
+        if (!ctrl.alt) toast(`${pname(ev.from)} hat nicht geklappt, ${pname(ev.to)} übernimmt`, 'warn', ev.error); break;
       case 'weiter':  // die Antwort brach ab: die nächste KI schreibt ab dem letzten ganzen Satz weiter
         typer.kuerzen(ev.weg); setName(ai, ev.to); setRoute(ai, { ...ai._route, warum: ev.warum }); Kino.farbe(ev.to); Kino.puls(.5);
-        toast(`${pname(ev.from)} brach ab, ${pname(ev.to)} schreibt weiter`, 'warn', ev.error); break;
+        if (!ctrl.alt) toast(`${pname(ev.from)} brach ab, ${pname(ev.to)} schreibt weiter`, 'warn', ev.error); break;
       case 'done':
-        fertig = true; ai._text = ev.text; typer.finish(ev.text); gotMemories(ev.memories, ai); touchChat(); schritteZu(ai); Kino.ruhe(.35);
+        ai._text = ev.text; typer.finish(ev.text); gotMemories(ev.memories, ai); touchChat(); schritteZu(ai); Kino.ruhe(.35);
         if (ev.id) ai.dataset.mid = ev.id;
         sicherungZeigen(ai, ev.sicherung);
         ai.classList.toggle('ohne-text', !ev.text);
@@ -2961,45 +3322,41 @@ async function send(text, opt = {}) {
         if (!document.hasFocus()) document.title = '✓ Antwort fertig · KI-Hub';
         break;
       case 'error':
-        fertig = true; malenEnde(ai); opt.hoerer?.fehler(ev.message);
+        malenEnde(ai); opt.hoerer?.fehler(ev.message);
         if (ai._rat) ratPhase(ai, 'fertig');
         if (ev.teilweise) { ai._text = typer.text(); typer.finish(null); schritteZu(ai); fehlerNotiz(ai, ev.message); weiterZeigen(ai, ev.weiter); touchChat(); }
-        else { typer.cancel(); ai._live = false; showError(ai, ev.message, text, opt); }
+        else { typer.cancel(); ai._live = false; showError(ai, ev.message, text, { ...opt, lauf: null }); }
         break;
+      case 'gestoppt': gestoppt(); break;  // auf einem anderen Gerät
     }
   };
+  const gestoppt = () => {
+    ai._text = typer.text(); typer.finish(null);
+    if (ai.querySelector('.ai-name .shimmer')) ai.querySelector('.ai-name').innerHTML = '<span class="flip">Abgebrochen</span>';
+    ai.querySelectorAll('.ask:not(.done)').forEach(c => frageErledigt(c, 'nein', 'Abgebrochen'));
+    ai.querySelectorAll('.step.run').forEach(s => stStatus(s, 'bad'));
+    schritteKopf(ai);
+    malenEnde(ai);
+    if (ai._rat) ratStopp(ai, typer);
+    ai.append(h('<div class="stopped-note">Gestoppt</div>'));
+    if ((ai._route?.projekt?.art || ai._route?.projekt) === 'arbeit' && ai.querySelector('.step')) weiterZeigen(ai, ['Mach dort weiter']);
+  };
   try {
-    const res = await fetch('/api/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-      body: JSON.stringify({ chat_id: S.chatId, text, wahl, retry, dateien: dateien.map(d => d.id),
-        skill: skill?.aufruf || null, werkzeuge: !!skill?.werkzeuge, web: !!opt.web, bild: opt.bild ?? null,
-        rat: wahl === 'rat' ? ratListe() : [], sprache: !!opt.sprache, projekt: opt.projekt || null }) });
-    const reader = res.body.getReader(), dec = new TextDecoder();
-    let buf = '';
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let i;
-      while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) handle(JSON.parse(line)); }
-    }
-    if (!fertig) { typer.cancel(); ai._live = false; malenEnde(ai); showError(ai, 'Die Verbindung wurde unterbrochen.', text, opt); opt.hoerer?.fehler(''); }
+    if (S.stoppt) await Promise.race([S.stoppt, sleep(2500)]);  // eben gestoppt: das soll vor der neuen Nachricht ankommen
+    await mitlesen(ctrl, lauf ? null : JSON.stringify({ lauf: ctrl.lauf, chat_id: S.chatId, text, wahl, retry, dateien: dateien.map(d => d.id),
+      skill: skill?.aufruf || null, werkzeuge: !!skill?.werkzeuge, web: !!opt.web, bild: opt.bild ?? null,
+      rat: wahl === 'rat' ? ratListe() : [], sprache: !!opt.sprache, projekt: opt.projekt || null }), handle);
   } catch (e) {
-    if (e.name === 'AbortError') {
-      ai._text = typer.text(); typer.finish(null);
-      if (ai.querySelector('.ai-name .shimmer')) ai.querySelector('.ai-name').innerHTML = '<span class="flip">Abgebrochen</span>';
-      ai.querySelectorAll('.ask:not(.done)').forEach(c => frageErledigt(c, 'nein', 'Abgebrochen'));
-      ai.querySelectorAll('.step.run').forEach(s => stStatus(s, 'bad'));
-      schritteKopf(ai);
-      malenEnde(ai);
-      if (ai._rat) ratStopp(ai, typer);
-      ai.append(h('<div class="stopped-note">Gestoppt</div>'));
-      if ((ai._route?.projekt?.art || ai._route?.projekt) === 'arbeit' && ai.querySelector('.step')) weiterZeigen(ai, ['Mach dort weiter']);
-    } else { typer.cancel(); ai._live = false; malenEnde(ai); showError(ai, klartext(e), text, opt); opt.hoerer?.fehler(klartext(e)); }
+    if (ctrl.weg) typer.cancel();
+    else if (ctrl.signal.aborted) gestoppt();
+    else if (e.vorbei && S.chatId) {  // KI-Hub wurde inzwischen neu gestartet: zeigen, was gespeichert ist
+      const id = S.chatId; setTimeout(() => openChat(id, { force: true, still: true }).catch(() => {}), 0);
+    } else { typer.cancel(); ai._live = false; malenEnde(ai); showError(ai, klartext(e), text, { ...opt, lauf: null }); opt.hoerer?.fehler(klartext(e)); }
   } finally {
     titelHinweis();
     ai.classList.remove('malt');
     planZeigen(ai, ai._plan, true);
-    if (S.ctrl === ctrl) { S.ctrl = null; setBusy(false); Kino.ruhe(); }
+    if (S.ctrl === ctrl) { S.ctrl = null; S.letzte = null; setBusy(false); Kino.ruhe(); if (S.nachladen && !neuerChat) Neues.laden(); }
     if (S.stick) setTimeout(() => { if (S.stick) toBottom(); }, 60);  // Platz für die Vorschläge unter der Antwort
     if (neuerChat) setTimeout(() => { if (!S.busy) load().catch(() => {}); }, 2500);  // der bessere Name kam erst nach der Antwort
   }
@@ -3018,6 +3375,7 @@ const laedtNoch = () => S.anh.some(a => a.status === 'laden' || a.status === 'be
 function updateSend() {
   const etwas = inp.value.trim() || S.anh.some(a => a.status === 'fertig');
   $('#send').disabled = !S.busy && (!etwas || laedtNoch());
+  $('#composer').classList.toggle('etwas', !!inp.value || S.anh.length > 0 || !!S.skill || !!S.modus);  // am Handy ist der eine Knopf sonst „Sprechen“
 }
 function setBusy(b) {
   S.busy = b;
@@ -3027,7 +3385,7 @@ function setBusy(b) {
 }
 function autosize() { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 220) + 'px'; updateSend(); }
 function submit() {
-  if (S.busy) { S.ctrl?.abort(); return; }
+  if (S.busy) { stoppen(); return; }
   if (laedtNoch()) return toast('Einen Moment, die Dateien werden noch vorbereitet …');
   let t = inp.value.trim(), skill = S.skill;
   const m = !skill && t.match(/^\/([\w:.-]+)(?:\s+([\s\S]*))?$/);  // „/pdf Mach daraus …“ ohne das Menü
@@ -3042,6 +3400,7 @@ function submit() {
   S.anh.forEach(a => a.url && URL.revokeObjectURL(a.url));
   S.anh = []; $('#chips').querySelectorAll('.chip:not(.skill, .modus)').forEach(c => c.remove());
   setSkill(null); setModus(null);
+  if (TOUCH) inp.blur();  // die Tastatur macht der Antwort Platz
   send(t, { dateien, skill, von, web, bild });
 }
 
@@ -3206,7 +3565,7 @@ function projektZeigen(ai, ev) {
   if (ev.status === 'sucht') { t.innerHTML = '<span class="shimmer">Sieht in Claude Code nach …</span>'; return; }
   t.textContent = !liste.length ? 'In Claude Code liegt noch kein Projekt' : alt ? `So stand es in Claude Code ${ago(ev.zeit)}` : 'In Claude Code nachgesehen';
   box.querySelector('.web-liste').innerHTML = liste.map((p, i) => {
-    const link = /^claude:\/\/claude\.ai\/epitaxy\/local_[\w-]+$/.test(p.link || '') && !alt ? p.link : '', laeuft = p.stand === 'arbeitet' && !alt;
+    const link = /^claude:\/\/claude\.ai\/epitaxy\/local_[\w-]+$/.test(p.link || '') && !alt && !HANDY ? p.link : '', laeuft = p.stand === 'arbeitet' && !alt;
     const jetzt = p.jetzt || (p.programme?.length ? `${p.programme[0].name} rechnet` : ''), wann = laeuft && p.seit ? `seit ${uhr(p.seit)}` : ago(p.zeit);
     const inhalt = `<b>${esc(p.titel)}</b>${link ? I.ext : ''}${jetzt ? `<span class="pk-j">${esc(jetzt)}</span>` : ''}${p.von > 1 && p.von < 16 ? `<span class="pk-b" title="${p.schritt} von ${p.von} Schritten fertig">${
       Array.from({ length: p.von }, (_, n) => `<i class="${n < p.schritt ? 'da' : n === p.schritt && laeuft ? 'jetzt' : ''}"></i>`).join('')}</span>` : ''}
@@ -3235,9 +3594,9 @@ function planZeigen(ai, teile, ruhe = false) {
   while (ol.children.length > teile.length) ol.lastElementChild.remove();
 }
 function sicherungZeigen(ai, n) {
-  if (n && !ai.querySelector('.sich')) ai.querySelector('.tools').before(h(`<div class="sich">${I.shield}<span>${n === 1 ? 'Die alte Fassung der geänderten Datei ist' : `Die alten Fassungen von ${n} Dateien sind`} gesichert</span><button class="tool" type="button" data-sicherung>${I.folder}<span>Zeigen</span></button></div>`));
+  if (n && !ai.querySelector('.sich')) ai.querySelector('.tools').before(h(`<div class="sich">${I.shield}<span>${n === 1 ? 'Die alte Fassung der geänderten Datei ist' : `Die alten Fassungen von ${n} Dateien sind`} gesichert</span><button class="tool nur-pc" type="button" data-sicherung>${I.folder}<span>Zeigen</span></button></div>`));
 }
-addEventListener('beforeunload', e => { if (S.busy && $('#thread').querySelector(':scope > .msg.arbeit:last-of-type')) e.preventDefault(); });  // mit dem Fenster endet auch die Arbeit am Projekt
+addEventListener('beforeunload', e => { if (S.busy && !S.hintergrund && $('#thread').querySelector(':scope > .msg.arbeit:last-of-type')) e.preventDefault(); });  // ohne Handy-Zugang endet mit dem Fenster auch die Arbeit am Projekt
 let QU = null;  // die Quellen der Antwort, die gerade gezeichnet wird: aus [1] werden Belege
 const zitat = n => { const q = QU[n - 1]; return `<a class="zit" href="${webLink(q.url)}" target="_blank" rel="noreferrer" data-q="${n}" title="${esc(q.titel)} · ${esc(q.host)}">${n}</a>`; };
 const mitQuellen = (text, quellen) => quellen?.length ? `${text}\n\nQuellen:\n${quellen.map((q, i) => `[${i + 1}] ${q.titel}: ${q.url}`).join('\n')}` : text;
@@ -3444,7 +3803,7 @@ function malenEnde(ai) {  // aufräumen: was bis jetzt nicht fertig ist, kommt a
 }
 function bildFigur(d) {
   return h(`<figure class="ki-bild" data-bild="${d.id}"><button class="kb-bild" type="button" data-schau="${d.id}" title="Groß ansehen"><img src="${bildUrl(d)}" alt="${esc(d.name)}"></button>
-    <figcaption class="kb-acts"><button class="icon-btn" type="button" data-ba="aendern" title="Etwas daran ändern lassen" aria-label="Ändern">${I.pen}</button><button class="icon-btn" type="button" data-ba="copy" title="Bild kopieren" aria-label="Kopieren">${I.copy}</button><button class="icon-btn" type="button" data-ba="open" title="Mit deinem Bildprogramm öffnen" aria-label="Öffnen">${I.ext}</button><button class="icon-btn" type="button" data-ba="ordner" title="Im Ordner zeigen" aria-label="Im Ordner zeigen">${I.folder}</button></figcaption></figure>`);
+    <figcaption class="kb-acts"><button class="icon-btn" type="button" data-ba="aendern" title="Etwas daran ändern lassen" aria-label="Ändern">${I.pen}</button><button class="icon-btn" type="button" data-ba="copy" title="Bild kopieren" aria-label="Kopieren">${I.copy}</button><button class="icon-btn nur-pc" type="button" data-ba="open" title="Mit deinem Bildprogramm öffnen" aria-label="Öffnen">${I.ext}</button><button class="icon-btn nur-pc" type="button" data-ba="ordner" title="Im Ordner zeigen" aria-label="Im Ordner zeigen">${I.folder}</button><button class="icon-btn nur-handy" type="button" data-ba="teilen" aria-label="Sichern oder teilen">${I.teilen}</button></figcaption></figure>`);
 }
 async function bildZeigen(ai, d, frisch) {
   const g = bildGitter(ai, 0, ai._malen?.format || ai._route?.bild?.format || ''), lw = frisch && [...g.children].find(x => x.classList.contains('leinwand') && !x._d);
@@ -3489,6 +3848,7 @@ async function bildKopieren(d) {
 async function bildTun(was, d, knopf) {
   try {
     if (was === 'aendern') { Schau.zu(); bibZu(); return bildAendern(d); }
+    if (was === 'teilen') return dateiTeilen(d);
     if (was === 'copy') { await bildKopieren(d); toast('Bild kopiert', 'ok'); }
     else await api(`/api/datei/${d.id}/${was === 'open' ? 'oeffnen' : 'ordner'}`, { method: 'POST', body: '{}' });
     if (knopf?.classList.contains('icon-btn')) knopfOk(knopf);
@@ -3516,6 +3876,13 @@ const Schau = (() => {
   const weiter = n => { if (liste.length > 1) { i = (i + n + liste.length) % liste.length; setzen(n); } };
   d.addEventListener('cancel', e => { e.preventDefault(); zu(); });
   d.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); weiter(e.key === 'ArrowRight' ? 1 : -1); } });
+  let von = null;  // mit dem Finger: zur Seite blättern, nach unten schließen
+  d.addEventListener('touchstart', e => { von = e.touches.length === 1 && !img.classList.contains('gross') ? e.touches[0] : null; }, { passive: true });
+  d.addEventListener('touchend', e => {
+    if (!von) return;
+    const x = e.changedTouches[0].clientX - von.clientX, y = e.changedTouches[0].clientY - von.clientY; von = null;
+    if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y)) weiter(x < 0 ? 1 : -1); else if (y > 90) zu();
+  });
   d.addEventListener('click', e => {
     const b = e.target.closest('[data-ba]'), n = e.target.closest('.schau-n');
     if (b) return bildTun(b.dataset.ba, liste[i], b);
@@ -3571,7 +3938,7 @@ const IDEEN_FEST = [['bild', 'Bild malen', 'Mal mir eine gemütliche Blockhütte
   .map(([art, titel, text]) => ({ art, titel, text }));
 const ID = { runde: 0, eigene: false };
 function ideenWahl() {  // vier Vorschläge verschiedener Art, bei jedem Mischen die nächsten
-  const alle = (S.ideen?.length >= 4 ? S.ideen : IDEEN_FEST).filter(i => i.art !== 'bild' || maler());
+  const geht = liste => liste.filter(i => i.art !== 'bild' || maler()), eigene = geht(S.ideen || []), alle = eigene.length >= 4 ? eigene : geht(IDEEN_FEST);
   const arten = ['bild', 'web', 'app', 'text', 'plan', 'wissen'], stapel = arten.map(a => alle.filter(i => (IDEE_ART[i.art] ? i.art : 'text') === a)).filter(x => x.length), aus = [];
   for (let r = 0; aus.length < alle.length; r++) stapel.forEach(s => { if (s[r]) aus.push(s[r]); });
   const ab = (ID.runde * 4) % aus.length;
@@ -3774,7 +4141,7 @@ const Panel = {
       if (PS.live) { PS.live = false; PS.tab = 'vorschau'; this.render(); }
       return;
     }
-    if (ai._gefolgt?.has(i) || (PS && PS.kind !== 'art')) return;  // eine offene Datei nicht wegnehmen
+    if (SCHMAL.matches || ai._gefolgt?.has(i) || (PS && PS.kind !== 'art')) return;  // eine offene Datei nicht wegnehmen
     (ai._gefolgt ||= new Set()).add(i);
     this.zeigeArt(ai, i);
   },
@@ -3795,7 +4162,7 @@ const Panel = {
       ic.className = 'p-ic'; ic.innerHTML = I[icon];
       $('#pTitle').textContent = a.titel;
       $('#pSub').innerHTML = s.live ? '<span class="shimmer">wird erstellt …</span>' : esc(name + (vers.length > 1 ? ` · Version ${pos + 1} von ${vers.length}` : '') + (s.bib ? ` · ${ago(a.zeit)}` : ''));
-      $('#pActs').innerHTML = s.live ? '' : `<button class="icon-btn" data-pa="copy" title="Code kopieren">${I.copy}</button><button class="icon-btn" data-pa="dl" title="Herunterladen">${I.dl}</button>${a.typ !== 'code' ? `<button class="icon-btn" data-pa="win" title="Im eigenen Fenster öffnen">${I.ext}</button>` : ''}${s.bib ? `<button class="icon-btn" data-pa="chat" title="Im Chat zeigen">${I.chat}</button>` : ''}`;
+      $('#pActs').innerHTML = s.live ? '' : `<button class="icon-btn" data-pa="copy" title="Code kopieren">${I.copy}</button><button class="icon-btn" data-pa="dl" title="Herunterladen">${I.dl}</button>${a.typ !== 'code' ? `<button class="icon-btn nur-pc" data-pa="win" title="Im eigenen Fenster öffnen">${I.ext}</button>` : ''}${s.bib ? `<button class="icon-btn" data-pa="chat" title="Im Chat zeigen">${I.chat}</button>` : ''}`;
       const mitTabs = a.typ !== 'code' && !s.live;
       $('#pBar').innerHTML = (mitTabs ? seg([['vorschau', 'Vorschau'], ['code', 'Code']]) : '')
         + (mitTabs && a.typ !== 'markdown' ? `<button class="icon-btn" data-pa="reload" title="Neu laden">${I.retry}</button>` : '')
@@ -3807,7 +4174,7 @@ const Panel = {
       ic.className = `p-ic a-${d.art}`; ic.innerHTML = I[ART_IC[d.art] || 'file'];
       $('#pTitle').textContent = d.name;
       $('#pSub').textContent = [ART_NAME[d.art] || 'Datei', groesse(d.groesse), d.quelle === 'Du' ? 'von dir' : `von ${d.quelle}`].join(' · ');
-      $('#pActs').innerHTML = `<button class="icon-btn" data-pa="open" title="Mit dem passenden Programm öffnen">${I.ext}</button><button class="icon-btn" data-pa="ordner" title="Im Ordner zeigen">${I.folder}</button>${s.bib ? `<button class="icon-btn" data-pa="chat" title="Im Chat zeigen">${I.chat}</button>` : ''}`;
+      $('#pActs').innerHTML = `<button class="icon-btn nur-pc" data-pa="open" title="Mit dem passenden Programm öffnen">${I.ext}</button><button class="icon-btn nur-pc" data-pa="ordner" title="Im Ordner zeigen">${I.folder}</button><button class="icon-btn nur-handy" data-pa="teilen" title="Sichern oder teilen" aria-label="Sichern oder teilen">${I.teilen}</button>${s.bib ? `<button class="icon-btn" data-pa="chat" title="Im Chat zeigen">${I.chat}</button>` : ''}`;
       if (s.bib) bibKarteVon(s.bib.e)?.classList.add('aktiv');
       $('#pBar').innerHTML = (html ? seg([['vorschau', 'Vorschau'], ['code', 'Text']]) : '') + (d.hinweis ? `<span class="p-hint">${I.alert}${esc(d.hinweis)}</span>` : '');
     }
@@ -3844,7 +4211,7 @@ const Panel = {
     const url = `/datei/${d.id}`, ext = (d.name.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
     b.classList.add('dunkel');
     if (zeigbar(d) || d.mime === 'image/svg+xml') { b.innerHTML = `<div class="p-media karo"><img src="${zeigbar(d) ? bildUrl(d) : url}" alt="${esc(d.name)}"></div>`; return; }
-    if (d.art === 'pdf' && d.mime === 'application/pdf') { b.innerHTML = `<iframe class="p-pdf" src="${url}" title="${esc(d.name)}"></iframe>`; return; }
+    if (d.art === 'pdf' && d.mime === 'application/pdf' && !TOUCH) { b.innerHTML = `<iframe class="p-pdf" src="${url}" title="${esc(d.name)}"></iframe>`; return; }
     if (d.art === 'video' || d.art === 'audio') {
       b.innerHTML = `<div class="p-media ${d.art === 'video' ? 'schwarz' : ''} ${d.hat_text ? 'mit-text' : ''}">${d.art === 'video'
         ? `<video controls preload="metadata" src="${url}"></video>` : `<div class="p-wave">${I.music}</div><audio controls preload="metadata" src="${url}"></audio>`}</div>`;
@@ -3865,7 +4232,7 @@ const Panel = {
       else { b.innerHTML = '<pre class="p-code"><code></code></pre>'; b.querySelector('code').innerHTML = hlCode(esc(t.text || ''), ext); }
       return;
     }
-    b.innerHTML = `<div class="p-none">${I[ART_IC[d.art] || 'file']}<b>${esc(d.name)}</b><span>Diese Datei kann KI-Hub nicht anzeigen. Öffne sie mit dem passenden Programm oder zeig sie im Ordner.</span></div>`;
+    b.innerHTML = `<div class="p-none">${I[ART_IC[d.art] || 'file']}<b>${esc(d.name)}</b>${HANDY ? `<a class="btn primary" href="${url}" target="_blank" rel="noreferrer">Öffnen</a>` : '<span>Diese Datei kann KI-Hub nicht anzeigen. Öffne sie mit dem passenden Programm oder zeig sie im Ordner.</span>'}</div>`;
   },
   fehler(text) {
     if (!PS || PS.kind !== 'art' || PS.fehler) return;
@@ -3881,12 +4248,26 @@ async function imFenster(a) {
     window.open('/vorschau/' + id, '_blank');
   } catch (e) { toast('Fenster ließ sich nicht öffnen', 'warn', e.message); }
 }
-function herunterladen(a) {
+async function teilen(datei) {  // das Teilen-Menü vom Handy: sichern, senden, in eine andere App; false, wenn es das nicht gibt
+  if (!HANDY || !navigator.canShare?.({ files: [datei] })) return false;
+  try { await navigator.share({ files: [datei] }); } catch (e) { if (e.name !== 'AbortError') return false; }
+  return true;
+}
+async function dateiTeilen(d) {
+  try {
+    const blob = await (await fetch(`/datei/${d.id}`)).blob(), art = blob.type.split(';')[0];
+    if (await teilen(new File([blob], d.name, { type: art }))) return;
+    const l = Object.assign(document.createElement('a'), { href: `/datei/${d.id}`, download: d.name });
+    document.body.append(l); l.click(); l.remove();
+  } catch (e) { toast('Sichern ging nicht', 'warn', e.message); }
+}
+async function herunterladen(a) {
+  if (await teilen(new File([a.code], dateiName(a), { type: { html: 'text/html', svg: 'image/svg+xml' }[a.typ] || 'text/plain' }))) return;
   const url = URL.createObjectURL(new Blob([a.code], { type: 'text/plain;charset=utf-8' }));
   const l = Object.assign(document.createElement('a'), { href: url, download: dateiName(a) });
   document.body.append(l); l.click(); l.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  toast(`${dateiName(a)} gespeichert`, 'ok', 'Im Ordner Downloads');
+  toast(`${dateiName(a)} gespeichert`, 'ok', HANDY ? 'In deinen Downloads' : 'Im Ordner Downloads');
 }
 
 /* ---------- Bibliothek: alles, was KIs gebaut und gemalt haben, mit Live-Vorschau ---------- */
@@ -4016,7 +4397,7 @@ function bibTraege(an) {  // was hinter der Bibliothek liegt, ist nicht erreichb
   ['#scroll', '#composerWrap', '.main > .top'].forEach(s => { $(s).inert = an; });
 }
 function bibAuf() {
-  if (bibOffen()) return $('#bibSuche').focus();
+  if (bibOffen()) return TOUCH || $('#bibSuche').focus();
   closePicker(); closeSkills();
   if (PS && !PS.bib) Panel.schliessen();
   vorleseStopp();
@@ -4025,14 +4406,14 @@ function bibAuf() {
   bibZeichnen();
   segInd(false, $('#bibFilter'));
   bibLaden().catch(e => { if (bibOffen()) toast('Die Bibliothek ließ sich nicht laden', 'warn', e.message); });
-  setTimeout(() => { if (bibOffen()) $('#bibSuche').focus({ preventScroll: true }); }, 80);
+  if (!TOUCH) setTimeout(() => { if (bibOffen()) $('#bibSuche').focus({ preventScroll: true }); }, 80);
 }
 function bibZu() {
   if (!bibOffen()) return;
   const drin = $('#bib').contains(document.activeElement);
   $('#app').classList.remove('bib-offen');
   bibTraege(false);
-  if (drin) inp.focus({ preventScroll: true });
+  if (drin && !TOUCH) inp.focus({ preventScroll: true });
   if (PS?.bib) Panel.schliessen();
   setTimeout(() => {  // Vorschauen anhalten, sobald die Bibliothek zu ist
     if (bibOffen()) return;
@@ -4221,6 +4602,7 @@ function suchWahl(i) {
   else if (it.art === 'art') bibOeffnen(it.e);
   else it.tun();
 }
+$('#suchZu').onclick = () => sucheZu();
 $('#suchFeld').addEventListener('input', () => suchen());
 $('#suchFeld').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); suchMarke(SU.sel + (e.key === 'ArrowDown' ? 1 : -1)); }
@@ -4423,7 +4805,7 @@ function diktieren() {
     else if (e.error === 'network') toast('Diktieren braucht Internet', 'warn', 'Die Spracherkennung von Edge läuft online.');
     else if (!['aborted', 'no-speech'].includes(e.error)) toast('Diktieren ging nicht', 'warn', e.error);
   };
-  r.onend = () => { Diktat.an = false; $('#micBtn').classList.remove('an'); $('#micBtn').title = 'Diktieren: sprich, KI-Hub schreibt mit'; inp.focus(); };
+  r.onend = () => { Diktat.an = false; $('#micBtn').classList.remove('an'); $('#micBtn').title = 'Diktieren: sprich, KI-Hub schreibt mit'; tippbereit(); };
   try { r.start(); } catch (e) { return toast('Diktieren ging nicht', 'warn', e.message); }
   Diktat.an = true; $('#micBtn').classList.add('an'); $('#micBtn').title = 'Diktat beenden';
 }
@@ -4473,7 +4855,7 @@ function satzSprecher({ satz, ende }) {  // liest eine Antwort vor, während sie
 const Sprach = (() => {
   const d = $('#sprech'), kugel = d.querySelector('.sp-kugel'), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let an = false, z = '', rec = null, text = '', uhr = 0, leer = 0, sprecher = null, lauf = 0;
-  let strom = null, ton = null, ana = null, raf = 0, pegel = 0, stoss = 0;
+  let strom = null, ton = null, ana = null, raf = 0, pegel = 0, stoss = 0, wach = null;
   const balken = [...d.querySelectorAll('.welle i')], hoehe = balken.map(() => 0);
   const STAND = { hoert: 'Ich höre zu …', denkt: 'Einen Moment …', spricht: '', pause: 'Pause' };
   function stand(neu, zeile = STAND[neu]) {
@@ -4534,7 +4916,7 @@ const Sprach = (() => {
     still();
     text = ''; stand('hoert');
     const r = rec = new SR();
-    r.lang = 'de-DE'; r.interimResults = true; r.continuous = true;
+    r.lang = 'de-DE'; r.interimResults = true; r.continuous = !TOUCH;
     r.onresult = e => {
       if (r !== rec) return;
       text = [...e.results].map(x => x[0].transcript.trim()).filter(Boolean).join(' ');
@@ -4544,8 +4926,8 @@ const Sprach = (() => {
     };
     r.onerror = e => {
       if (r !== rec) return;
-      if (['not-allowed', 'service-not-allowed'].includes(e.error)) { pause('Das Mikrofon ist gesperrt. Erlaube es über das Schloss-Symbol oben im Fenster.'); }
-      else if (e.error === 'network') pause('Die Spracherkennung von Edge braucht Internet und ist gerade nicht erreichbar.');
+      if (['not-allowed', 'service-not-allowed'].includes(e.error)) { pause(!HANDY ? 'Das Mikrofon ist gesperrt. Erlaube es über das Schloss-Symbol oben im Fenster.' : e.error === 'not-allowed' ? 'Das Mikrofon ist gesperrt. Erlaube es in den Einstellungen vom Handy.' : 'Zuhören geht hier leider nicht. Nimm das Mikrofon auf der Tastatur.'); }
+      else if (e.error === 'network') pause('Die Spracherkennung braucht Internet und ist gerade nicht erreichbar.');
       else if (e.error === 'audio-capture') pause('Ich finde kein Mikrofon.');
     };
     r.onend = () => {
@@ -4582,7 +4964,7 @@ const Sprach = (() => {
   }
   function unterbrechen() {  // die KI verstummt, du bist wieder dran
     lauf++; sprecher?.stopp(); sprecher = null;
-    if (S.busy) S.ctrl?.abort();
+    if (S.busy) stoppen();
     zeig('');
     setTimeout(hoeren, 220);
   }
@@ -4603,6 +4985,7 @@ const Sprach = (() => {
     d.classList.remove('closing'); d.showModal();
     wer(gewaehlt() === 'rat' ? 'auto' : gewaehlt()); zeig('');
     raf = requestAnimationFrame(schleife);
+    if (TOUCH) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); navigator.wakeLock?.request('screen').then(w => { if (an) wach = w; else w.release(); }).catch(() => {}); hoeren(); return; }
     pegelAn().finally(hoeren);  // erst das Mikrofon freigeben lassen, dann zuhören
     stand('hoert', 'Gleich geht es los …');
   }
@@ -4610,11 +4993,11 @@ const Sprach = (() => {
     if (!an) return;
     an = false; lauf++;
     still(); sprecher?.stopp(); sprecher = null; speechSynthesis.cancel();
-    cancelAnimationFrame(raf);
+    cancelAnimationFrame(raf); wach?.release().catch(() => {}); wach = null;
     strom?.getTracks().forEach(t => t.stop()); ton?.close().catch(() => {});
     strom = ton = ana = null;
     updatePick();
-    const fertig = () => { d.classList.remove('closing'); d.close(); inp.focus(); };
+    const fertig = () => { d.classList.remove('closing'); d.close(); tippbereit(); };
     if (REDUCE) return fertig();
     d.classList.add('closing'); setTimeout(fertig, 280);
   }
@@ -4626,12 +5009,13 @@ const Sprach = (() => {
 })();
 
 /* ---------- Chat als Markdown speichern ---------- */
-function speichereText(text, name, mime = 'text/markdown') {
+async function speichereText(text, name, mime = 'text/markdown') {
+  if (await teilen(new File([text], name.replace(/\.md$/, '.txt'), { type: 'text/plain' }))) return;
   const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
   const l = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.append(l); l.click(); l.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  toast(`${name} gespeichert`, 'ok', 'Im Ordner Downloads');
+  toast(`${name} gespeichert`, 'ok', HANDY ? 'In deinen Downloads' : 'Im Ordner Downloads');
 }
 const ART_RUND = new RegExp(String.raw`\s*(?:${ART_RX.source})\s*`, ART_RX.flags);  // samt Leerzeilen drumherum
 async function exportieren(id = S.chatId) {
@@ -4775,7 +5159,7 @@ async function modellPop(btn) {
   const pop = $('#mPop'), id = btn.dataset.modell;
   if (Z.mBtn === btn && performance.now() - Z.mZu < 350) return;  // Klick auf den Knopf hat die Liste eben geschlossen
   Z.mBtn = btn;
-  pop.innerHTML = `<div class="m-suche">${I.search}<input type="search" placeholder="Suchen oder eigenen Modellnamen eintippen" aria-label="Modell suchen" spellcheck="false" autocomplete="off"></div>
+  pop.innerHTML = `<div class="m-suche">${I.search}<input type="search" placeholder="Modell suchen oder eintippen" aria-label="Modell suchen" spellcheck="false" autocomplete="off"></div>
     <div class="m-liste" role="listbox" aria-label="Modelle von ${esc(pname(id))}"></div><div class="m-fuss"></div>`;
   mPlatzieren(pop, btn);
   pop.showPopover();
@@ -4783,7 +5167,7 @@ async function modellPop(btn) {
   const inp = pop.querySelector('input');
   inp.oninput = () => mListe(true);
   inp.onkeydown = mTaste;
-  inp.focus();
+  if (!TOUCH) inp.focus();
   mListe();
   if (!Z.modelle[id]) { await ladeModelle(id).catch(e => { Z.modelle[id] = { modelle: [], fehler: e.message }; }); modellBeschriften(id); }
   if (Z.mBtn === btn && pop.matches(':popover-open')) mListe();
@@ -4941,6 +5325,7 @@ const OHNE_KONTO = {
   gemini: 'Mit dem Google-Konto antwortet Gemini über Googles Programm Antigravity. Das ist auf diesem PC nicht installiert (siehe README.md), bis dahin reicht der Gratis-Key, der ist in einer Minute geholt.',
 };
 function kontoFeld(p) {
+  if (HANDY) return `<div class="cli-note ${p.ready ? 'ok' : ''}">${p.ready ? I.check : I.info}<span>${p.ready ? 'Eingerichtet' : 'Einrichten geht am PC, in der KI-Zentrale.'}</span></div>`;
   const k = p.konto || {};
   if (['programm', 'vibe', 'browser', 'lokal', 'antigravity'].includes(k.art)) return `<div class="konto-ort">${kontoNote(p)}</div>`;
   return keyFeld(p) + `<small class="konto-warum">${I.info}<span>${OHNE_KONTO[p.id] || 'Diese KI bietet keine Anmeldung mit Konto an.'}</span></small>`;
@@ -5011,12 +5396,22 @@ function openSettings(tab = 'kis') {
   document.querySelectorAll('#provList .prov').forEach(c => { denkZeigen(c.querySelector('.denk')); reglerHinweis(c); });
   navZeichnen();
   if (!$('#settings').open) $('#settings').showModal();
-  zTab(tab, false);
+  zTab(tab, false); $(`[data-ztab="${tab}"]`).focus({ preventScroll: true });
   S.providers.filter(p => p.ready && p.stoerung).forEach(p => recheck(p.id));  // vielleicht inzwischen behoben
   load().then(() => S.providers.forEach(p => kartenStatus(p.id))).catch(() => {});  // der Key-Check beim Start ist vielleicht erst jetzt fertig
   S.providers.forEach(p => ladeModelle(p.id).then(() => modellBeschriften(p.id)).catch(() => {}));
-  kurzNutzung(); ollaHolen();
+  kurzNutzung(); ollaHolen(); vertrautZeigen();
 }
+async function vertrautZeigen(weg) {  // Projekte, in denen Befehle ohne Rückfrage laufen
+  try {
+    const { projekte } = await api('/api/vertraut', { method: 'POST', body: JSON.stringify({ weg }) }), box = $('#vertrautBox');
+    box.hidden = !projekte.length;
+    box.innerHTML = `<h3>Vertraute Projekte</h3><p>Hier führt Claude Befehle ohne Rückfrage aus.</p>${projekte.map(p =>
+      `<div class="cli-note" title="${esc(p.ordner)}">${I.shield}<span>${esc(p.titel)}</span><button class="btn soft sm" type="button" data-entzug="${esc(p.ordner)}">Ausschalten</button></div>`).join('')}`;
+    if (weg) toast('Ausgeschaltet', 'ok', 'KI-Hub fragt in diesem Projekt wieder vor jedem Befehl.');
+  } catch (e) { if (weg) toast('Das ließ sich nicht ausschalten', 'warn', e.message); }
+}
+$('#vertrautBox').onclick = e => { const b = e.target.closest('[data-entzug]'); if (b) { b.disabled = true; vertrautZeigen(b.dataset.entzug); } };
 function zTab(tab, anim = true) {
   Z.tab = tab;
   document.querySelectorAll('[data-ztab]').forEach(b => { const on = b.dataset.ztab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
@@ -5029,7 +5424,74 @@ function zTab(tab, anim = true) {
   if (anim && !REDUCE) seite.animate([{ opacity: 0, transform: 'translateY(10px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
     { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
   if (tab === 'nutzung') ladeNutzung();
+  if (tab === 'handy') handyHolen(); else clearTimeout(HY.t);
 }
+/* ---------- Die Seite „Handy“: am PC Schritt für Schritt verbinden, am Handy steht hier nur dieses eine Gerät ---------- */
+const HY = { sig: '', t: 0, neu: false, da: null, ohneHandy: false };
+async function handyHolen(tun) {
+  clearTimeout(HY.t);
+  try {
+    if (HANDY) return hyDieses(await api('/api/ich'));
+    let h = await api('/api/handy', tun ? { method: 'POST', body: JSON.stringify(tun) } : {});
+    const neu = HY.da && h.geraete.find(g => !HY.da.includes(g.erstellt));  // auch dasselbe Handy, wenn es sich neu verbindet
+    HY.da = h.geraete.map(g => g.erstellt); S.geraete = HY.da.length;
+    if (neu) { HY.neu = false; toast(`${neu.name} ist verbunden`, 'ok', neu.app ? '' : 'Jetzt noch auf den Startbildschirm.'); Kino.puls(.9); }
+    if (h.adresse && !h.code && (HY.neu || !h.geraete.length) && (h.tailscale.handys?.length || HY.ohneHandy)) h = await api('/api/handy', { method: 'POST', body: '{"code":true}' });
+    hyZeichnen(h); handyKnopf();
+  } catch (e) { if (tun) toast('Das hat nicht geklappt', 'warn', e.message); }
+  if ($('#settings').open && Z.tab === 'handy' && !HANDY) HY.t = setTimeout(handyHolen, 2500);  // hier geht das Einrichten von selbst weiter
+}
+const handyKnopf = () => { $('#handyBtn').hidden = HANDY ? ALS_APP : S.geraete > 0; };
+if (HANDY) {
+  navigator.serviceWorker?.register('/sw.js').catch(() => {});  // zeigt auch ohne Netz etwas Freundliches
+  const b = $('#handyBtn'); b.removeAttribute('data-settings'); b.title = ''; b.lastChild.textContent = 'Auf den Startbildschirm'; b.onclick = () => { location.href = '/handy/start.html?anleitung'; };
+}
+function hyZeichnen(h) {
+  const t = h.tailscale, bereit = t.schritt === 'bereit' && !!h.adresse, dabei = !!(t.handys?.length || h.geraete.length || HY.ohneHandy), kurz = h.adresse.replace('https://', '');
+  const tun = (was, text, art = 'primary') => `<button class="btn sm ${art}" type="button" data-hy='${esc(JSON.stringify(was))}'>${text}</button>`;
+  const raus = (url, text) => `<a class="btn sm primary" href="${esc(url)}" target="_blank" rel="noreferrer">${text}</a>`;
+  const am = { installieren: ['Tailscale verbindet deine eigenen Geräte privat miteinander. Für dich allein ist es gratis, und KI-Hub steht dabei nie offen im Internet.', raus('https://tailscale.com/download/windows', 'Tailscale holen')],
+    starten: ['Tailscale startet gerade …', ''], einschalten: ['Tailscale ist auf diesem PC gerade ausgeschaltet.', tun({ tailscale: 'einschalten' }, 'Einschalten')],
+    anmelden: ['Melde dich einmal an, zum Beispiel mit deinem Google-, Microsoft- oder Apple-Konto. Der Browser geht dafür auf.', tun({ tailscale: 'anmelden' }, 'Anmelden')],
+    freigabe: ['Dieser PC wartet noch darauf, dass du ihn in deinem Tailscale-Konto freigibst.', raus('https://login.tailscale.com/admin/machines', 'Freigeben')] }[t.schritt];
+  const namen = t.name && !/^ki-hub[.-]/.test(t.name) ? `<p>Der Name dieses PCs steht danach in einem öffentlichen Verzeichnis: <b>${esc(t.name.split('.')[0])}</b>. Neutraler ist „ki-hub“.</p>` : '';
+  const pc = am || (h.link ? ['Einmal zustimmen, dass dein PC im privaten Netz eine sichere Adresse bekommt.', (namen ? tun({ tailscale: 'name' }, 'In „ki-hub“ umbenennen', 'soft') : '') + raus(h.link, 'Zustimmen'), namen] : [h.fehler || 'Die sichere Adresse für das Handy wird eingerichtet …', '']);
+  const koppeln = !h.code ? '<p><span class="shimmer">Der Code kommt …</span></p>' : `<div class="hy-qr">${h.code.qr}<div><p>Halte die Kamera vom Handy auf den Code und öffne den Link. Den Rest zeigt dir das Handy.</p><p>Ohne Kamera: Öffne dort <b>${esc(kurz)}</b> und tippe diesen Code ab:<b class="hy-code">${esc(h.code.kurz)}</b></p></div></div>`;
+  const schritte = `<ol class="hs"><li class="${bereit ? 'fertig' : 'jetzt'}"><div><h4>Tailscale auf diesem PC${bereit ? `<em>${esc(kurz)}</em>` : ''}</h4>${bereit ? '' : `<p>${esc(pc[0])}</p>${pc[2] || ''}${pc[1] ? `<div class="hy-tun">${pc[1]}</div>` : ''}`}</div></li>
+    <li class="${!bereit ? 'spaeter' : dabei ? 'fertig' : 'jetzt'}"><div><h4>Tailscale auf dem Handy${dabei && t.handys?.length ? `<em>${esc(t.handys.join(', '))}</em>` : ''}</h4>${!bereit || dabei ? '' : `<div class="hy-qr klein">${h.holen}<div><p>Installiere auf dem Handy die App <b>Tailscale</b> und melde dich darin mit demselben Konto an wie hier. Danach geht es von selbst weiter.</p><p><button class="link" type="button" data-hy="weiter">Ist schon erledigt</button></p></div></div>`}</div></li>
+    <li class="${bereit && dabei ? 'jetzt' : 'spaeter'}"><div><h4>KI-Hub aufs Handy</h4>${bereit && dabei ? koppeln : ''}</div></li></ol>`;
+  const kopf = '<div class="hy-kopf"><h3>KI-Hub auf dem Handy</h3><p>Dieselben Chats, dasselbe Gedächtnis, alle deine KIs. Die Antworten entstehen auf diesem PC, deshalb muss er dafür an sein.</p></div>';
+  const klemmt = h.geraete.length && !bereit && !h.link ? `<div class="hy-warn">${I.alert}<span>Das Handy kommt gerade nicht durch. ${esc(pc[0])}</span>${pc[1]}</div>` : '';
+  const liste = h.geraete.length ? `<div class="hy-liste">${h.geraete.map(g => `<div class="hy-z">${I.handy}<span>${esc(g.name)}<small>Zuletzt benutzt: ${ago(g.zuletzt)} · ${g.aktuell ? 'auf dem neuesten Stand' : 'bekommt das Update beim nächsten Öffnen'}</small></span><button class="btn soft sm" type="button" data-hyweg="${g.id}">Entfernen</button></div>`).join('')}</div>` : '';
+  const f = !HY.neu && h.geraete.find(g => !g.app && Date.now() / 1000 - g.erstellt < 86400);  // noch nie vom Startbildschirm geöffnet
+  const frisch = f ? `<div class="hy-frisch">${I.check}<div><h4>${esc(f.name)} ist verbunden. Jetzt noch auf den Startbildschirm</h4><p>${/^iP/.test(f.name)
+    ? `Tippe am ${esc(f.name)} in Safari auf <b>Teilen</b>, dann auf <b>Zum Home-Bildschirm</b> und <b>Hinzufügen</b>.` : 'Tippe am Handy auf <b>KI-Hub installieren</b> oder folge den Schritten, die dort stehen.'} Danach öffnest du KI-Hub wie jede andere App. Den Code brauchst du nicht noch einmal.</p></div></div>` : '';
+  const wach = h.geraete.length && !h.autostart ? `<div class="hy-warn">${I.alert}<span>Nach einem Neustart des PCs findet dein Handy KI-Hub erst wieder, wenn du ihn öffnest.</span><button class="btn sm primary" type="button" data-hy='{"autostart":true}'>Mit Windows starten</button></div>` : '';
+  const schalter = !h.autostart ? '' : `<button class="hy-z" type="button" role="switch" aria-checked="true" data-hy='{"autostart":false}'>${I.app}<span>Mit Windows starten<small>KI-Hub läuft dann nach dem Einschalten unsichtbar mit, und das Handy findet ihn immer.</small></span><i class="schalter"></i></button>`;
+  const html = !h.an ? `${kopf}<div class="hy-los"><button class="btn primary" type="button" data-hy='{"an":true}'>Handy verbinden</button><span>Dauert ein paar Minuten, danach geht alles von selbst.</span></div>`
+    : `${kopf}${klemmt}${frisch}${wach}${liste}${!h.geraete.length || HY.neu || h.link ? schritte : '<div class="hy-tun hy-mehr"><button class="link" type="button" data-hy="neu">Ein anderes Gerät verbinden</button></div>'}
+      ${!h.geraete.length ? '<div class="hy-tun hy-mehr"><button class="link" type="button" data-hy="{&quot;an&quot;:false}">Doch nicht verbinden</button></div>' : `<div class="hy-liste">${schalter}<div class="hy-z">${I.shield}<span>Handy-Zugang<small>Nur deine eigenen, hier verbundenen Geräte kommen hinein.</small></span><button class="btn soft sm" type="button" data-hyaus>Ausschalten</button></div></div>`}`;
+  if (html === HY.sig) return;  // nichts Neues: nicht unter dem Zeiger neu zeichnen
+  HY.sig = html; $('#zHandy').innerHTML = html;
+}
+function hyDieses(g) {  // auf dem Handy selbst
+  $('#zHandy').innerHTML = `<div class="hy-kopf"><h3>Dieses Handy</h3><p>Die Antworten entstehen auf deinem PC. Sie laufen dort weiter, auch wenn du das Handy sperrst.</p></div>
+    <div class="hy-liste"><div class="hy-z">${I.handy}<span>${esc(g.name)}<small>Verbunden seit ${new Date(g.erstellt * 1000).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}</small></span><button class="btn soft sm" type="button" data-hyab>Abmelden</button></div>
+    ${ALS_APP ? '' : `<a class="hy-z" href="/handy/start.html?anleitung" style="color:inherit;text-decoration:none">${I.dl}<span>Auf den Startbildschirm<small>Dann öffnest du KI-Hub wie jede andere App.</small></span>${I.right}</a>`}
+    <div class="hy-z">${I.sync}<span>Immer auf dem neuesten Stand<small>Updates vom PC kommen von selbst hier an. Dein Stand: ${new Date(document.documentElement.dataset.stand * 1000).toLocaleString('de-DE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></span></div></div>`;
+}
+const sicher = b => { if (b.classList.contains('armed')) return true; const alt = b.textContent; b.classList.add('armed'); b.textContent = 'Wirklich?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = alt; } }, 2500); return false; };
+$('#zHandy').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.hy === 'neu') { HY.neu = true; return handyHolen(); }
+  if (b.dataset.hy === 'weiter') { HY.ohneHandy = true; return handyHolen(); }
+  if (b.dataset.hy) { b.disabled = true; await handyHolen(JSON.parse(b.dataset.hy)); b.disabled = false; return; }
+  if (!sicher(b)) return;
+  HY.sig = '';
+  if (b.hasAttribute('data-hyweg')) { HY.da = null; await handyHolen({ weg: +b.dataset.hyweg }); toast('Entfernt', 'ok', 'Dieses Gerät kommt nicht mehr hinein.'); }
+  else if (b.hasAttribute('data-hyaus')) { HY.neu = HY.ohneHandy = false; await handyHolen({ an: false }); }
+  else if (b.hasAttribute('data-hyab')) { await api('/api/ich', { method: 'POST', body: '{}' }).catch(() => {}); location.reload(); }
+};
 function closeDialog() {
   const d = $('#settings');
   if ($('#mPop').matches(':popover-open')) $('#mPop').hidePopover();
@@ -5193,7 +5655,7 @@ function renderNutzung() {
   const reihe = [...kis].sort((a, b) => b.antworten - a.antworten || S.providers.indexOf(a.p) - S.providers.indexOf(b.p));
   const gratis = s.antworten ? Math.round(s.gratis / s.antworten * 100) : null, ca = s.geschaetzt ? '≈ ' : '';
   const kacheln = `<div class="n-kacheln">${[
-    ['Antworten', zahl(s.antworten), s.helfer ? `+ ${zahl(s.helfer)} Hilfsanfragen` : BEREICH_TEXT[n.bereich]],
+    ['Antworten', zahl(s.antworten), s.helfer ? `+ ${zahl(s.helfer)} Hilfsanfrage${s.helfer === 1 ? '' : 'n'}` : BEREICH_TEXT[n.bereich]],
     ['Gratis beantwortet', gratis === null ? '–' : `${gratis} %`, s.antworten ? `${zahl(s.gratis)} von ${zahl(s.antworten)} Antworten` : 'noch keine Antworten'],
     ['Tokens', ca + tok(s.ein + s.aus), `${tok(s.ein)} rein · ${tok(s.aus)} raus`],
     ['Ausfälle', zahl(s.fehler), s.fehler ? 'Versuche, die nicht klappten' : 'alles hat geklappt'],
@@ -5280,6 +5742,110 @@ function tipZeigen(el) {
 }
 const tipWeg = () => $('#nTip').classList.remove('an');
 
+/* ---------- Handy: Blätter von unten, Wischen, Zurück, Tastatur ---------- */
+const Blatt = {
+  auf(html, tun) { const b = $('#blatt'); $('#blattIn').innerHTML = html; b._tun = tun; $('#blattIn').scrollTop = 0; if (!b.matches(':popover-open')) b.showPopover(); },
+  zu() { if ($('#blatt').matches(':popover-open')) $('#blatt').hidePopover(); },
+  zeile: (wert, ic, name, unter = '', cls = '') => `<button class="bl-z ${cls}" type="button" role="menuitem" data-bl="${wert}">${ic}<span>${name}${unter ? `<small>${unter}</small>` : ''}</span>${cls === 'an' ? I.check.replace('<svg', '<svg class="haken"') : ''}</button>`,
+};
+$('#blatt').onclick = e => {
+  const b = e.target.closest('[data-bl]');
+  if (!b) { if (e.target === $('#blatt')) Blatt.zu(); return; }
+  if (b.classList.contains('weg') && !b.classList.contains('armed')) { b.classList.add('armed'); b.querySelector('span').textContent = 'Wirklich löschen?'; return; }
+  Blatt.zu(); $('#blatt')._tun(b.dataset.bl);
+};
+$('#plusBtn').onclick = () => Blatt.auf(`<div class="bl-kacheln">${[['kamera', 'kamera', 'Kamera'], ['fotos', 'image', 'Fotos'], ['datei', 'file', 'Dateien']].map(([w, ic, n]) => `<button type="button" role="menuitem" data-bl="${w}">${I[ic]}${n}</button>`).join('')}</div>`
+  + Blatt.zeile('web', I.globe, 'Im Web suchen', 'Die Antwort nennt ihre Quellen', S.modus === 'web' ? 'an' : '')
+  + (maler() ? Blatt.zeile('bild', I.brush || I.pen, 'Bild malen', 'ChatGPT malt es für dich', S.modus === 'bild' ? 'an' : '') : '')
+  + (claudeBereit() ? Blatt.zeile('skills', I.spark, 'Skills und Werkzeuge', 'Claude erledigt Aufgaben auf deinem PC') : ''), was => {
+  if (was === 'web' || was === 'bild') return $(`#${was}Btn`).click();
+  if (was === 'skills') return setTimeout(() => openSkills('knopf'));  // nach dem Klick, der offene Menüs schließt
+  const f = $('#fileInput');
+  f.accept = was === 'datei' ? '' : was === 'kamera' ? 'image/*' : 'image/jpeg,image/png,image/webp,image/gif,video/*';
+  f.multiple = was !== 'kamera'; f.toggleAttribute('capture', was === 'kamera');
+  f.click();
+});
+function chatMenu(id) {
+  const c = S.chats.find(x => x.id === id);
+  if (!c) return;
+  Blatt.auf(`<div class="bl-t">${esc(c.title)}</div>` + Blatt.zeile('pin', c.angeheftet ? I.unpin : I.pin, c.angeheftet ? 'Nicht mehr anheften' : 'Oben anheften')
+    + Blatt.zeile('ren', I.pen, 'Umbenennen') + Blatt.zeile('teilen', HANDY ? I.teilen : I.dl, HANDY ? 'Sichern oder teilen' : 'Speichern') + Blatt.zeile('weg', I.trash, 'Löschen', '', 'weg'),
+  was => ({ pin: () => anheften(id), ren: () => umbenennen($(`#chatItems .chat[data-id="${id}"]`)), teilen: () => exportieren(id), weg: () => chatLoeschen(id) })[was]());
+}
+$('#neuBtn').onclick = () => newChat();
+$('#memNav').onclick = () => { Panel.schliessen(); setMem(true); };
+$('#weltNav').onclick = () => setTimeout(() => weltAuf(true));
+
+(() => {  // von links nach rechts wischen zieht das Menü auf, zurück schiebt es zu
+  if (!TOUCH) return;
+  const app = $('#app'), side = $('.side');
+  let von = null, art = '', breit = 1, offen = false, zug = 0, letzt = 0, tempo = 0;
+  const quer = el => { for (; el && el !== app; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
+  const frei = el => el.closest('.main') && !el.closest('.netz, .bib, textarea, input') && !Panel.offen() && app.classList.contains('mem-closed') && !$('.picker.open, .welt.open, .skills-pop.open') && !quer(el);
+  document.addEventListener('touchstart', e => {
+    offen = seiteOffen(); art = '';
+    von = SCHMAL.matches && e.touches.length === 1 && !document.querySelector('dialog[open], :popover-open:not(#toasts)') && (offen || frei(e.target)) ? e.touches[0] : null;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!von || art === 'nein') return;
+    const t = e.touches[0], x = t.clientX - von.clientX, y = t.clientY - von.clientY;
+    if (!art) {
+      if (Math.abs(x) < 9 && Math.abs(y) < 9) return;
+      if (e.touches.length > 1 || Math.abs(x) < Math.abs(y) * 1.4 || (x > 0) === offen) { art = 'nein'; return; }
+      art = 'zieht'; breit = side.offsetWidth; app.classList.add('zieht'); letzt = x; tempo = 0;
+    }
+    if (e.cancelable) e.preventDefault();
+    tempo = tempo * .6 + (x - letzt) * .4; letzt = x;
+    zug = Math.max(0, Math.min(1, (offen ? 1 : 0) + x / breit));
+    side.style.translate = `${((zug - 1) * 101).toFixed(2)}% 0`; app.style.setProperty('--zug', zug.toFixed(3));
+  }, { passive: false });
+  const ende = e => {
+    if (art === 'zieht') {
+      app.classList.remove('zieht'); side.style.translate = ''; app.style.removeProperty('--zug');
+      seiteAuf(e.type === 'touchcancel' ? offen : Math.abs(tempo) > 3 ? tempo > 0 : zug > .45);
+    }
+    von = null; art = '';
+  };
+  document.addEventListener('touchend', ende); document.addEventListener('touchcancel', ende);
+})();
+
+(() => {  // Zurück am Android-Handy schließt zuerst, was offen ist, und erst dann die App
+  if (!TOUCH || !window.CloseWatcher) return;
+  let w = null;
+  const oben = () => $('#picker').classList.contains('open') ? closePicker : $('#welt').classList.contains('open') ? () => weltAuf(false) : SK.open ? closeSkills : seiteOffen() ? () => seiteAuf(false)
+    : Panel.offen() ? () => Panel.schliessen() : SCHMAL.matches && !$('#app').classList.contains('mem-closed') ? () => setMem(false) : bibOffen() ? bibZu : null;
+  const pruefen = () => {
+    if (!oben()) { w?.destroy(); w = null; return; }
+    if (w) return;
+    w = new CloseWatcher(); w.onclose = () => { w = null; oben()?.(); pruefen(); };
+  };
+  const mo = new MutationObserver(pruefen);
+  for (const id of ['#app', '#picker', '#welt', '#skillsPop']) mo.observe($(id), { attributes: true, attributeFilter: ['class'] });
+})();
+
+if (TOUCH) {  // der Rahmen um das Gewählte hilft an einer Tastatur, beim Antippen stört er
+  const finger = an => document.documentElement.classList.toggle('finger', an);
+  finger(true); addEventListener('touchstart', () => finger(true), { passive: true, capture: true });
+  addEventListener('keydown', e => { if (e.key === 'Tab') finger(false); }, true);
+}
+
+(() => {  // die Tastatur schiebt sich über die Seite: die App wird so hoch wie der freie Platz
+  const vv = window.visualViewport, wurzel = document.documentElement;
+  if (!TOUCH || !vv) return;
+  let voll = 0, breit = 0;
+  const messen = () => {
+    if (vv.scale > 1.02) return;  // gerade mit zwei Fingern vergrößert
+    if (innerWidth !== breit) { breit = innerWidth; voll = 0; }
+    voll = Math.max(voll, innerHeight);
+    const tippt = voll - vv.height > 130, unten = S.stick;
+    wurzel.style.setProperty('--hoehe', Math.round(vv.height) + 'px'); wurzel.style.setProperty('--tast', Math.max(0, Math.round(innerHeight - vv.height)) + 'px');
+    wurzel.classList.toggle('tastatur', tippt);
+    if (vv.offsetTop > 1) scrollTo(0, 0);
+    if (unten && S.chatId) toBottom();
+  };
+  vv.addEventListener('resize', messen); vv.addEventListener('scroll', messen); addEventListener('orientationchange', () => setTimeout(messen, 250)); messen();
+})();
+
 /* ---------- Ereignisse ---------- */
 document.querySelectorAll('[data-i]').forEach(e => { e.outerHTML = I[e.dataset.i]; });
 $('#newChat').onclick = () => newChat();
@@ -5335,19 +5901,22 @@ $('#chatItems').addEventListener('keydown', e => {
   e.preventDefault();
   alle[alle.indexOf(hier) + i]?.querySelector('.t').focus();
 });
+async function chatLoeschen(id) {
+  await removeAnimated($(`#chatItems .chat[data-id="${id}"]`));
+  await api('/api/chat/' + id, { method: 'DELETE' });
+  S.chats = S.chats.filter(c => c.id !== id);
+  if (id === S.chatId) newChat(); else renderSide();
+  BIB.arts.clear();
+  bibLaden().catch(() => {});
+}
 $('#chatItems').onclick = async e => {
   const del = e.target.closest('[data-del]');
   if (del) {
     if (!del.classList.contains('armed')) { del.classList.add('armed'); setTimeout(() => del.classList.remove('armed'), 2500); return; }
-    const id = +del.dataset.del;
-    await removeAnimated(del.closest('.chat'));
-    await api('/api/chat/' + id, { method: 'DELETE' });
-    S.chats = S.chats.filter(c => c.id !== id);
-    if (id === S.chatId) newChat(); else renderSide();
-    BIB.arts.clear();
-    bibLaden().catch(() => {});
-    return;
+    return chatLoeschen(+del.dataset.del);
   }
+  const mehr = e.target.closest('[data-mehr]');
+  if (mehr) return chatMenu(+mehr.dataset.mehr);
   const pin = e.target.closest('[data-pin]');
   if (pin) return anheften(+pin.dataset.pin);
   const ren = e.target.closest('[data-ren]');
@@ -5365,6 +5934,11 @@ $('#webBtn').onclick = () => { setModus(S.modus === 'web' ? null : 'web'); inp.f
 $('#bildBtn').onclick = () => { setModus(S.modus === 'bild' ? null : 'bild'); inp.focus(); };
 $('#sprachBtn').onclick = () => Sprach.auf();
 $('#thread').onclick = e => {
+  if (TOUCH) {  // eigene Nachricht antippen: Kopieren und Bearbeiten
+    const u = e.target.closest('.bubble')?.closest('.msg.user'), auf = u && !u.classList.contains('zeig') && !String(getSelection());
+    $('#thread').querySelectorAll('.msg.user.zeig').forEach(m => { if (!m.contains(e.target) || m === u) m.classList.remove('zeig'); });
+    if (auf) { u.classList.add('zeig'); if (S.stick) setTimeout(toBottom, 320); }
+  }
   const vl = e.target.closest('[data-vorlesen]');
   if (vl) return vorlesen(vl);
   const rg = e.target.closest('[data-regen]');
@@ -5379,6 +5953,11 @@ $('#thread').onclick = e => {
   const pv = e.target.closest('[data-preview]');
   if (pv) return Panel.zeigeAdhoc({ typ: pv.dataset.preview, titel: 'Vorschau aus dem Chat', sprache: '', done: true,
     code: pv.closest('.code').querySelector('pre').textContent });
+  const tl = e.target.closest('[data-teilen]');
+  if (tl) {  // ohne die Zeichen, mit denen die KI Fettes und Titel markiert
+    const m = tl.closest('.msg'), t = (m._text || '').replace(/<artefakt[^>]*titel="([^"]*)"[^>]*>[\s\S]*?<\/artefakt>/g, '[$1]').replace(/^```.*$\n?/gm, '').replace(/^#{1,6}\s+/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`\n]+)`/g, '$1').trim();
+    return navigator.share({ text: mitQuellen(t, m._quellen) }).catch(() => {});
+  }
   const b = e.target.closest('[data-copy],[data-copymsg]');
   if (b) {
     navigator.clipboard.writeText(b.hasAttribute('data-copy') ? b.closest('.code').querySelector('pre').textContent : mitQuellen(b.closest('.msg')._text || '', b.closest('.msg')._quellen));
@@ -5419,6 +5998,7 @@ for (const typ of ['pointerover', 'pointerout']) $('#thread').addEventListener(t
   if (z) z.closest('.msg').querySelector(`.qk[data-q="${z.dataset.q}"]`)?.classList.toggle('hell', typ === 'pointerover');
 });
 inp.addEventListener('input', () => {
+  Merken.getippt = Date.now();
   autosize();
   if ($('.welcome:not(.leave)')) Kino.reiz(.1);  // beim Tippen kräuselt sich der See
   const m = inp.value.match(/^\/(\S*)$/);  // „/“ am Anfang öffnet die Skills
@@ -5431,7 +6011,7 @@ inp.addEventListener('keydown', e => {
     if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') { e.preventDefault(); return pickSkill(SK.sel); }
   }
   if (e.key === 'Backspace' && !inp.value && (S.skill || S.modus)) { e.preventDefault(); return S.skill ? setSkill(null) : setModus(null); }
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !(TOUCH && SCHMAL.matches)) { e.preventDefault(); submit(); }  // auf der Handy-Tastatur macht Enter eine neue Zeile
 });
 inp.addEventListener('paste', e => {  // Screenshots und kopierte Dateien direkt anhängen
   const files = [...(e.clipboardData?.files || [])];
@@ -5439,8 +6019,8 @@ inp.addEventListener('paste', e => {  // Screenshots und kopierte Dateien direkt
 });
 $('#composer').onsubmit = e => { e.preventDefault(); submit(); };
 $('#attachBtn').onclick = () => $('#fileInput').click();
-$('#fileInput').onchange = e => { addFiles(e.target.files); e.target.value = ''; inp.focus(); };
-$('#skillBtn').onclick = () => { if (SK.open) closeSkills(); else { openSkills('knopf'); inp.focus(); } };
+$('#fileInput').onchange = e => { addFiles(e.target.files); e.target.value = ''; tippbereit(); };
+$('#skillBtn').onclick = () => { if (SK.open) closeSkills(); else { openSkills('knopf'); tippbereit(); } };
 $('#skillsPop').onclick = e => { const b = e.target.closest('[data-sk]'); if (b) pickSkill(+b.dataset.sk); };
 $('#skillsPop').onmousedown = e => e.preventDefault();  // Fokus bleibt im Eingabefeld
 $('#chips').onclick = e => {
@@ -5476,6 +6056,7 @@ $('#panel').onclick = async e => {
   const a = PS.art, d = PS.d;
   if (b.dataset.pa === 'copy') { navigator.clipboard.writeText(a.code); knopfOk(b); }
   else if (b.dataset.pa === 'dl') herunterladen(a);
+  else if (b.dataset.pa === 'teilen') dateiTeilen(d);
   else if (b.dataset.pa === 'win') imFenster(a);
   else if (b.dataset.pa === 'chat' && PS.bib) imChatZeigen(PS.bib.e, PS.bib.pos);
   else if (b.dataset.pa === 'reload') Panel.body();
@@ -5523,11 +6104,12 @@ $('#memSync').onclick = () => startSync(true);
 $('#memList').onclick = async e => {
   const b = e.target.closest('[data-mdel]');
   if (!b) return;
+  if (TOUCH && !b.classList.contains('armed')) { b.classList.add('armed'); setTimeout(() => b.classList.remove('armed'), 2500); return; }  // ein Finger trifft schnell daneben
   const id = +b.dataset.mdel;
   await removeAnimated(b.closest('.mem-card'));
   await api('/api/memory/' + id, { method: 'DELETE' });
   S.memories = S.memories.filter(m => m.id !== id);
-  $('#memCount').textContent = S.memories.length;
+  document.querySelectorAll('.mem-zahl').forEach(b => { b.textContent = S.memories.length; });
   if (!S.memories.length) renderMems();
 };
 $('#memAdd').onsubmit = async e => {
@@ -5553,11 +6135,11 @@ $('#provNav').onkeydown = e => {
 const seiteOffen = () => $('.app').classList.contains('seite-offen');
 function seiteAuf(auf = !seiteOffen()) {
   $('.app').classList.toggle('seite-offen', auf); $('#seiteBtn').setAttribute('aria-expanded', auf);
-  if (auf) $('#newChat').focus({ preventScroll: true });
+  if (auf && !TOUCH) $('#newChat').focus({ preventScroll: true });
 }
 $('#seiteBtn').onclick = () => seiteAuf();
 document.addEventListener('click', e => {
-  if (seiteOffen() && !e.target.closest('#seiteBtn') && (!e.target.closest('.side') || (e.target.closest('.new-chat, .nav-btn, .ready, .ghost, .chat') && !e.target.closest('[data-del], .umbenennen')))) seiteAuf(false);
+  if (seiteOffen() && !e.target.closest('#seiteBtn, #blatt') && (!e.target.closest('.side') || (e.target.closest('.new-chat, .nav-btn, .ready, .ghost, .chat') && !e.target.closest('[data-del], [data-mehr], .umbenennen')))) seiteAuf(false);
 });
 $('#weltBtn').onclick = () => weltAuf();
 $('#weltPop').onclick = e => { const b = e.target.closest('[data-w]'); if (b) weltSetzen(b.dataset.w, b.dataset.wert); };
@@ -5615,9 +6197,11 @@ $('#mPop').addEventListener('toggle', e => {
 });
 $('#zTabs').onclick = e => { const b = e.target.closest('[data-ztab]'); if (b && b.dataset.ztab !== Z.tab) zTab(b.dataset.ztab); };
 $('#zTabs').onkeydown = e => {
-  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-  const ziel = Z.tab === 'kis' ? 'nutzung' : 'kis';
-  zTab(ziel); $(`[data-ztab="${ziel}"]`).focus();
+  const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key], alle = [...document.querySelectorAll('[data-ztab]')];
+  if (!s) return;
+  e.preventDefault();
+  const ziel = alle[(alle.findIndex(b => b.dataset.ztab === Z.tab) + s + alle.length) % alle.length];
+  zTab(ziel.dataset.ztab); ziel.focus();
 };
 $('#nBereich').onclick = e => { const b = e.target.closest('[data-bereich]'); if (b && b.dataset.bereich !== Z.bereich) ladeNutzung(b.dataset.bereich); };
 $('#nAnsicht').onclick = () => { Z.tabelle = !Z.tabelle; bereichZeigen(false); if (Z.nutzung) renderNutzung(); };
@@ -5642,13 +6226,17 @@ addEventListener('focus', () => {
 Kino.start();
 $('#welt').hidden = !Kino.gl;
 Intro.start();
-setMem(localStorage.getItem('gedaechtnisAuf') === '1');
+setMem(!SCHMAL.matches && localStorage.getItem('gedaechtnisAuf') === '1');
 if (localStorage.getItem('pw')) $('#app').style.setProperty('--pw', localStorage.getItem('pw'));
 (async () => {
   const ideen = api('/api/ideen').catch(() => null);
   try { await load(); } catch (e) { toast('Server nicht erreichbar', 'warn', e.message); }
   S.ideen = (await Promise.race([ideen, sleep(700)]))?.ideen || null;
-  newChat();
+  const zuletzt = Merken.holen(), chat = zuletzt?.chat && S.chats.some(c => c.id === zuletzt.chat) ? zuletzt.chat : null;
+  if (chat) await openChat(chat, { still: true }).catch(() => newChat()); else newChat();
+  if (zuletzt?.text) { inp.value = zuletzt.text; autosize(); }
+  if (zuletzt?.neu) toast('KI-Hub ist auf dem neuesten Stand', 'ok');
+  Neues.lauf();
   if (!(S.ideen?.length >= 4)) ideenLaden(1);
   bibLaden().catch(() => {});  // Zahl an der Bibliothek
   $('#micBtn').hidden = !(window.SpeechRecognition || window.webkitSpeechRecognition);

@@ -1,7 +1,38 @@
 # KI-Hub – alle KIs, ein Gedächtnis
 
-**Starten:** Doppelklick auf `KI-Hub starten.bat` oder auf deine Verknüpfung **KI-Hub**. Es öffnet sich ein eigenes Fenster. Wenn du es schließt, ist die App beendet.
+**Starten:** Doppelklick auf `KI-Hub starten.bat` oder auf deine Verknüpfung **KI-Hub**. Es öffnet sich ein eigenes Fenster. Wenn du es schließt, ist die App beendet. Nur mit verbundenem Handy läuft sie unsichtbar weiter, damit das Handy sie erreicht.
 Läuft die App schon, öffnet ein zweiter Doppelklick einfach ein weiteres Fenster. Startet sie einmal nicht, steht der Grund in `fehler.log`. Wie du KI-Hub auf einem neuen PC einrichtest, steht in der `README.md`.
+
+## KI-Hub auf dem Handy
+KI-Hub liegt als App auf deinem Startbildschirm, mit denselben Chats, demselben Gedächtnis und allen deinen KIs. Das geht mit iPhone und Android.
+
+**Einrichten (einmal, ein paar Minuten):** Links **Aufs Handy holen** anklicken, dann **Handy verbinden**. Die Seite führt dich durch drei Schritte und hakt sie selbst ab:
+1. **Tailscale auf dem PC.** Das ist ein Programm, das deine eigenen Geräte privat miteinander verbindet, für dich allein gratis. Installieren, anmelden, einmal zustimmen.
+2. **Tailscale auf dem Handy.** Die App installieren und mit **demselben Konto** anmelden.
+3. **KI-Hub aufs Handy.** Den QR-Code mit der Handykamera öffnen. Danach zeigt dir das Handy, wie KI-Hub auf den Startbildschirm kommt.
+
+**Gut zu wissen:**
+- **Der PC muss an sein und Internet haben**, denn dort entstehen die Antworten. Zugeklappt darf er sein, solange er dabei nicht in den Energiesparmodus geht. Läuft gerade eine Antwort, hält KI-Hub ihn wach.
+- **Mit Windows starten:** Klick darauf in der KI-Zentrale im Reiter „Handy“. Damit läuft KI-Hub nach dem Einschalten unsichtbar mit. Sonst findet ihn das Handy nach einem Neustart des PCs erst wieder, wenn du ihn dort öffnest.
+- **Du kannst das Handy sperren oder die App schließen**, während eine KI schreibt. Die Antwort läuft auf dem PC weiter und steht beim nächsten Öffnen da. Ein grüner Punkt am Menü zeigt, dass eine fertig ist, ein gelber, dass eine auf dein Okay wartet.
+- **Updates kommen von selbst.** Das Handy lädt KI-Hub vom PC. Ändert sich dort etwas, lädt sich die offene App neu, sobald du gerade nichts schreibst. Am PC steht im Reiter „Handy“, ob das Handy schon auf dem neuesten Stand ist.
+- **Tailscale muss auf dem Handy an bleiben.** Ist es aus, sagt dir KI-Hub, dass es den PC nicht findet. Auf dem iPhone bleibt es so von selbst an: in der App Tailscale oben rechts auf dein Profilbild tippen, dann auf **VPN On Demand**, es einschalten und bei Wi-Fi und Cellular **Always** wählen.
+
+**Bedienen:**
+- **Nach rechts wischen** öffnet das Menü mit deinen Chats, nach links wischen schließt es. Bei Android geht überall auch die Zurück-Geste.
+- **＋** neben dem Eingabefeld: Kamera, Fotos, Dateien, Im Web suchen, Bild malen, Skills und Werkzeuge.
+- **Die drei Punkte** neben einem Chat: anheften, umbenennen, teilen, löschen.
+- **Teilen:** Antworten, Bilder, Artefakte und ganze Chats gehen über das normale Teilen-Menü an andere Apps oder in deine Dateien.
+- **Eigene Nachricht antippen:** kopieren oder bearbeiten.
+- **Sprechen:** Der Knopf mit der Welle geht auch hier. Auf dem iPhone erlaubt Apple die Spracherkennung in Apps vom Startbildschirm nicht immer. Dann hilft das Mikrofon der Tastatur.
+- **Nur am PC gehen:** KIs anmelden und Keys eintragen, Dateien im Ordner zeigen und weitere Handys verbinden.
+
+**Sicherheit:**
+- KI-Hub steht nie offen im Internet. Erreichen können ihn nur Geräte in deinem eigenen Tailscale-Konto, und jedes Handy muss zusätzlich einmal mit einem Code vom PC verbunden werden. Der Code gilt zehn Minuten und nur einmal.
+- Die Verbindung ist verschlüsselt. Deine Chats, Bilder und Keys bleiben auf dem PC, das Handy speichert sie nicht.
+- **Handy verloren?** Am PC im Reiter „Handy“ auf **Entfernen** klicken, dann kommt es nicht mehr hinein. Nimm es auch in deinem Tailscale-Konto heraus.
+- Damit die Adresse sicher ist, steht der Name deines PCs aus Tailscale in einem öffentlichen Verzeichnis für Zertifikate. Vorher bietet dir KI-Hub an, ihn neutral „ki-hub“ zu nennen.
+- **Ausschalten:** Reiter „Handy“, dann **Ausschalten**. Danach endet KI-Hub wieder mit dem Fenster.
 
 ## Automatische KI-Wahl
 Oben links steht standardmäßig **Automatisch**. Bei jeder Nachricht schätzt die App zuerst ein, wie aufwendig sie ist:
@@ -74,6 +105,8 @@ Oben links steht standardmäßig **Automatisch**. Bei jeder Nachricht schätzt d
   - **In diesem Chat immer erlauben** (gilt, bis du die App schließt)
   - **Ablehnen**
 
+  Bei der Arbeit an einem Projekt aus Claude Code gibt es dazu **Diesem Projekt vertrauen** (siehe [Projekte aus Claude Code](#projekte-aus-claude-code-nachsehen-und-weitermachen)).
+
   Solange eine Freigabe wartet, steht im Fenstertitel „● Freigabe nötig“. Ohne Antwort gilt sie nach 15 Minuten als abgelehnt.
 - **Ohne Nachfrage** darf Claude: Skills benutzen, im Web suchen, Helfer starten und Dateien im Ordner `Dateien` und in deinen Skills lesen.
 - Ein Klick auf „… Arbeitsschritte“ zeigt, was Claude gemacht hat. Der Stopp-Knopf bricht alles sofort ab.
@@ -99,6 +132,10 @@ Jeden Teil macht die KI, die ihn am besten kann. Das stärkste Modell kommt nur 
 
 - **Arbeitsplan:** Bei größeren Aufträgen siehst du live, welche Teile es gibt, wer sie macht und was schon fertig ist.
 - **Freigaben:** Dateien im Projektordner liest und ändert Claude ohne Nachfrage. Befehle, die etwas ausführen (zum Beispiel ein Rendern), und alles, was an eine andere KI gehen soll, musst du zuerst erlauben. Du siehst vorher genau, was passiert und was hingeht. Harmlose Befehle, etwa Dateien im Projektordner auflisten, laufen ohne Rückfrage.
+- **Diesem Projekt vertrauen:** Mit diesem Knopf auf der Freigabe-Karte laufen Befehle in diesem einen Projekt ohne Nachfrage, auch in neuen Chats und nach einem Neustart. Das passt zum Beispiel fürs Rendern und für Prüfskripte.
+  - **Fragt weiterhin:** wenn KI-Hub erkennt, dass ein Befehl löscht, installiert, ins Internet geht, in Windows eingreift oder den Projektordner verlässt. Auch Aufträge an andere KIs fragt es weiter ab.
+  - **Risiko:** Du siehst die Befehle vorher nicht, und KI-Hub erkennt nicht jeden gefährlichen Befehl, zum Beispiel wenn er in einem Skript steckt. Schalte es nur bei Projekten ein, von denen du eine Kopie hast oder die du verschmerzen kannst.
+  - **Ausschalten:** **KI-Zentrale** → **Automatisch** → **Vertraute Projekte**.
 - **Sicherung:** Bevor Claude eine Datei ändert, legt KI-Hub die alte Fassung in `Dateien\Projekt-Sicherungen` ab. Unter der Antwort öffnet das Ordner-Symbol diese Kopien. Was ein Befehl selbst überschreibt, ist nicht dabei; Claude soll davon vorher eine Kopie machen.
 - **Nie doppelt:** Arbeitet Claude Code gerade selbst an dem Projekt, fängt KI-Hub dort nicht an. Sonst würden sich beide die Dateien überschreiben.
 - **Stoppen:** Der Stopp-Knopf beendet nach wenigen Sekunden auch einen laufenden Befehl, zum Beispiel ein Rendern. Was schon geändert ist, bleibt. Mit **Mach dort weiter** geht es an derselben Stelle weiter.
@@ -159,7 +196,7 @@ Jeden Teil macht die KI, die ihn am besten kann. Das stärkste Modell kommt nur 
 - **Farben:** Jede KI hat einen kleinen Würfel in ihrer Farbe, z. B. Blau für Gemini und Orange für Claude. Du findest ihn überall wieder, wo sie vorkommt.
 - **Vorspann:** Beim Öffnen des Fensters läuft über dem See ein kurzer Zeitraffer bis zur Tageszeit von jetzt. Ein Klick oder eine Taste überspringt ihn. Er kommt einmal pro Fenster, beim Neuladen (F5) nicht.
 - Deine Nachricht fliegt vom Eingabefeld in den Chat. Merkt sich eine KI etwas, fliegt ein Lichtpunkt ins Gedächtnis.
-- **Schmales Fenster:** Ist zu wenig Platz, verschwindet die linke Spalte. Der Menü-Knopf oben links holt sie hervor.
+- **Schmales Fenster:** Ist zu wenig Platz, verschwindet die linke Spalte. Der Menü-Knopf oben links holt sie hervor. Ist es so schmal wie ein Handy, sieht KI-Hub auch so aus.
 - **Leistung:** Der Hintergrund läuft über die Grafikkarte. Am Akku und wenn das Fenster nicht im Vordergrund ist, zeichnet er weniger Bilder pro Sekunde. Hat der PC sehr viel zu tun, wird die Landschaft gröber und danach von selbst wieder scharf. Ohne passende Grafik erscheint ein einfacher Himmel.
 - Hast du in Windows **Animationseffekte** ausgeschaltet (Einstellungen › Barrierefreiheit › Visuelle Effekte), bleibt alles ruhig: kein Vorspann, keine Bewegung.
 
@@ -235,6 +272,8 @@ Installier Ollama (siehe `README.md`) und klick in der KI-Zentrale bei Ollama au
 - **Modell:** Klick auf das Modellfeld zeigt die Liste, die der Anbieter gerade anbietet (bei Claude und ChatGPT die Modelle deines Abos). Tippen filtert, Pfeiltasten und Enter wählen aus. Steht ein Modell nicht in der Liste, tippst du den genauen Namen ein und wählst „… verwenden“. „Standard“ ist das Modell, das die App von sich aus nimmt. Nach dem Speichern testet die App ein neues Modell sofort; nicht jedes Modell ist im Gratis-Plan frei.
 - **Denkstärke:** „Standard“ lässt das Modell selbst entscheiden. Die Balken stellen ein, wie gründlich es nachdenkt: weniger = schneller, mehr = gründlicher, aber langsamer und bei den Abos mehr vom Limit. Welche Stufen es gibt, hängt von der KI und vom Modell ab. Kann ein Gratis-Modell damit nichts anfangen, lässt die App die Einstellung für dieses Modell weg.
 - **Einsatz:** wie oft „Automatisch“ die KI nimmt. *Aus* = nie (direkt wählen geht weiter), *Sparsam* = nur, wenn keine andere passt, *Normal* = nach Aufwand, Gratis zuerst, *Bevorzugt* = zuerst, wenn sie die Aufgabe kann.
+
+**Reiter „Handy“:** KI-Hub aufs Handy holen, verbundene Geräte ansehen oder entfernen (siehe „KI-Hub auf dem Handy“).
 
 **Reiter „Nutzung“:** wie viele Antworten jede KI gegeben hat, der Verlauf, wie viel gratis beantwortet wurde, Tokens, Ausfälle und die Limits, die die Anbieter melden: bei Claude und ChatGPT das Abo-Limit (5 Stunden und Woche), bei Gemini das Wochenlimit, bei Groq das Tageslimit, bei Mistral das Vibe-Guthaben des Monats. Zeitraum oben wählen (Heute, 7 Tage, 30 Tage, Gesamt). „Als Tabelle“ zeigt alle Zahlen. Tokens mit ≈ sind geschätzt (rund 4 Zeichen pro Token), wo ein Anbieter keine Zahlen meldet. Antworten aus der Zeit vor der Zählung sind aus dem Chatverlauf geschätzt.
 
